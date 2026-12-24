@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: pass-and-match-backend
+    runtime: node
+    rootDir: pass-and-match/backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production

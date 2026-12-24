@@ -140,7 +140,8 @@ type Room = {
   pausedReason: string | null;
 };
 
-const socketUrl = import.meta.env.VITE_SOCKET_URL || undefined;
+const rawSocketUrl = import.meta.env.VITE_SOCKET_URL?.trim();
+const socketUrl = rawSocketUrl ? rawSocketUrl.replace(/\/+$/, '') : undefined;
 const socket: Socket = io(socketUrl, { autoConnect: true });
 
 const CATEGORIES = ['Movies', 'Actors', 'Colors', 'Foods', 'Sports', 'Places', 'Animals', 'Songs', 'Custom'];

@@ -29,6 +29,10 @@ const tamilCategories = {
   Songs: ['வசீகரா', 'முன்பே வா', 'ரவுடி பேபி', 'அரபிக் குத்து', 'நெஞ்சமே', 'கண்ணம்மா', 'மலரே', 'தள்ளிப் போகாதே', 'வாத்தி கம்மிங்', 'காதல் அணுக்கள்', 'உன்னாலே உன்னாலே', 'என்னைக் கொஞ்சம்']
 };
 
+app.get('/', (_req, res) => {
+  res.json({ ok: true, name: 'PASS & MATCH', health: '/health' });
+});
+
 app.get('/health', (_req, res) => {
   res.json({ ok: true, name: 'PASS & MATCH' });
 });
