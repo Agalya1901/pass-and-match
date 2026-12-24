@@ -323,6 +323,10 @@ function roomForPlayer(room, viewerId) {
     matchSize: room.matchSize,
     turnDuration: room.turnDuration || getTurnDurationSeconds(room),
     turnDeadline: room.status === 'playing' ? room.turnDeadline : null,
+    turnRemainingMs:
+      room.status === 'playing' && room.turnDeadline
+        ? Math.max(0, room.turnDeadline - Date.now())
+        : null,
     roundNumber: room.roundNumber,
     pointsScheme: normalizePointsScheme(room.pointsScheme, room.players.length),
     players: room.players.map((p) => ({

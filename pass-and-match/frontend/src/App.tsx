@@ -116,6 +116,7 @@ type Room = {
   matchSize: number;
   turnDuration: number;
   turnDeadline: number | null;
+  turnRemainingMs?: number | null;
   roundNumber: number;
   pointsScheme: number[];
   players: Player[];
@@ -495,7 +496,8 @@ export default function App() {
     }
   }, [room, playerId]);
 
-  // Live 10s (human) / 5s (AI) turn countdown + pop-up reminder if 10s elapses without passing
+  // Live 15s (human) / 10s (AI) turn countdown using server-relative remaining time
+  // so device clock differences (e.g. PC clock behind Render server) never skew the timer.
   useEffect(() => {
     if (!room || room.status !== 'playing' || !room.turnDeadline) {
       setSecondsLeft(null);
@@ -509,7 +511,12 @@ export default function App() {
     setShowPassReminder(false);
     lastTickSecRef.current = null;
 
-    const deadline = room.turnDeadline;
+    const maxMs = Math.max(1000, (room.turnDuration || 15) * 1000);
+    const initialRemainingMs =
+      typeof room.turnRemainingMs === 'number'
+        ? Math.max(0, Math.min(maxMs, room.turnRemainingMs))
+        : Math.max(0, Math.min(maxMs, room.turnDeadline - Date.now()));
+    const deadline = Date.now() + initialRemainingMs;
     const update = () => {
       const rem = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setSecondsLeft(rem);
@@ -529,7 +536,7 @@ export default function App() {
     update();
     const id = window.setInterval(update, 200);
     return () => window.clearInterval(id);
-  }, [room?.status, room?.turnDeadline, room?.roundNumber, room?.passCount, room?.currentTurn, playerId, canCallJet]);
+  }, [room?.status, room?.turnDeadline, room?.turnRemainingMs, room?.turnDuration, room?.roundNumber, room?.passCount, room?.currentTurn, playerId, canCallJet]);
 
   const myHandStackEntry = useMemo(
     () => room?.handStack?.find((h) => h.id === playerId) ?? null,
