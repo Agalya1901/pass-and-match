@@ -8,6 +8,7 @@ import {
   CrownIcon,
   DownloadIcon,
   HandIcon,
+  LanguageIcon,
   LinkIcon,
   MedalIcon,
   MessageIcon,
@@ -38,6 +39,14 @@ import {
   setSoundMuted,
   unlockAudio
 } from './sound';
+import {
+  categoryLabel,
+  getUiText,
+  ordinalLabel,
+  readSavedUiLang,
+  saveUiLang,
+  UiLang
+} from './i18n';
 
 type Player = {
   id: string;
@@ -249,9 +258,27 @@ export default function App() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installHint, setInstallHint] = useState('');
   const [soundMuted, setSoundMutedState] = useState(isSoundMuted);
+  const [uiLang, setUiLang] = useState<UiLang>(readSavedUiLang);
+  const uiLangRef = useRef<UiLang>(uiLang);
+  const t = useMemo(() => getUiText(uiLang), [uiLang]);
   const prevStatusRef = useRef<Room['status'] | null>(null);
   const prevStackLenRef = useRef(0);
   const prevSoundPassCountRef = useRef(0);
+
+  const toggleUiLang = () => {
+    const next: UiLang = uiLang === 'en' ? 'ta' : 'en';
+    setUiLang(next);
+    uiLangRef.current = next;
+    saveUiLang(next);
+    playCardSelect();
+  };
+
+  useEffect(() => {
+    uiLangRef.current = uiLang;
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = uiLang === 'ta' ? 'ta' : 'en';
+    }
+  }, [uiLang]);
 
   const toggleSound = () => {
     const next = !soundMuted;
@@ -303,7 +330,7 @@ export default function App() {
       });
     };
     const onInviteSent = ({ targetName }: { targetName: string }) => {
-      setInviteStatus(`Room code sent in-app to ${targetName}!`);
+      setInviteStatus(getUiText(uiLangRef.current).inviteSentTo(targetName));
       setTimeout(() => setInviteStatus(''), 3000);
     };
 
@@ -611,7 +638,7 @@ export default function App() {
 
   const createRoom = () => {
     if (!name.trim()) {
-      setMessage('Enter your name first.');
+      setMessage(t.errEnterNameFirst);
       return;
     }
     setMessage('');
@@ -621,7 +648,7 @@ export default function App() {
   const joinRoom = (e?: FormEvent) => {
     e?.preventDefault();
     if (!name.trim() || !code.trim()) {
-      setMessage('Enter your name and 5-character room code.');
+      setMessage(t.errEnterNameAndCode);
       return;
     }
     setMessage('');
@@ -632,7 +659,7 @@ export default function App() {
     const playerName = name.trim();
     if (!playerName) {
       setCode(invCode);
-      setMessage('Enter your name above, then tap Join room!');
+      setMessage(t.errEnterNameThenJoin);
       return;
     }
     setMessage('');
@@ -650,13 +677,11 @@ export default function App() {
       const choice = await installPrompt.userChoice;
       if (choice.outcome === 'accepted') {
         setInstallPrompt(null);
-        setInstallHint('PASS & MATCH installed! Open it and enter your room code.');
+        setInstallHint(t.installedHint);
       }
       return;
     }
-    setInstallHint(
-      'To install on your device: open your browser menu and tap "Install app" or "Add to Home Screen".'
-    );
+    setInstallHint(t.installManualHint);
   };
 
   const handleWordSlotChange = (index: number, value: string) => {
@@ -725,7 +750,7 @@ export default function App() {
   const submitMyWord = (e?: FormEvent) => {
     e?.preventDefault();
     if (!myWordInput.trim()) {
-      setMessage('Enter your 1 word first.');
+      setMessage(t.errEnterOneWordFirst);
       return;
     }
     setMessage('');
@@ -749,7 +774,7 @@ export default function App() {
 
   const passPaper = () => {
     if (selectedIndex === null || selectedIndex < 0 || selectedIndex >= myCards.length) {
-      setMessage('Select one paper from your hand to pass.');
+      setMessage(t.errSelectOnePaper);
       return;
     }
     setMessage('');
@@ -872,38 +897,49 @@ export default function App() {
           </div>
           <div>
             <div className="brand font-bold tracking-[2px]">PASS &amp; MATCH</div>
-            <div className="tagline text-[11px] font-semibold tracking-widest">PASS · JET · WIN</div>
+            <div className="tagline text-[11px] font-semibold tracking-widest">{t.tagline}</div>
           </div>
         </div>
         <div className="header-controls flex items-center gap-2.5">
           <button
             type="button"
+            className="sound-toggle inline-flex items-center gap-1.5 rounded-full transition-transform active:scale-95"
+            onClick={toggleUiLang}
+            aria-label={t.switchLangAria}
+            title={t.switchLangAria}
+          >
+            <LanguageIcon size={15} />
+            <span>{t.langButtonText}</span>
+          </button>
+          <button
+            type="button"
             className={`sound-toggle inline-flex items-center gap-1.5 rounded-full transition-transform active:scale-95 ${soundMuted ? 'muted' : ''}`}
             onClick={toggleSound}
             aria-pressed={!soundMuted}
-            aria-label={soundMuted ? 'Unmute game sounds' : 'Mute game sounds'}
+            aria-label={soundMuted ? t.unmuteAria : t.muteAria}
           >
             {soundMuted ? <SoundOffIcon size={15} /> : <SoundOnIcon size={15} />}
-            <span>{soundMuted ? 'Muted' : 'Sound'}</span>
+            <span>{soundMuted ? t.muted : t.sound}</span>
           </button>
           <div className={`conn-pill inline-flex items-center gap-2 rounded-full ${connected ? 'online' : 'offline'}`} aria-live="polite">
             <span className="dot" aria-hidden="true" />
-            {connected ? 'Live' : 'Reconnecting…'}
+            {connected ? t.live : t.reconnecting}
           </div>
         </div>
       </header>
 
       {!room ? (
         <section className="panel hero rounded-3xl backdrop-blur-md">
-          <div className="eyebrow">THE PARTY GAME</div>
+          <div className="eyebrow">{t.heroEyebrow}</div>
           <h1>
-            Pass the chits.
+            {t.heroTitle1}
             <br />
-            <em>Call JET! &amp; stack hands.</em>
+            <em>{t.heroTitle2}</em>
           </h1>
           <p className="intro">
-            Sit in a circle, pass papers one by one, match 3 to 6 identical words, call <b>JET!</b>{' '}
-            first, and race to place hands for 2nd, 3rd, 4th &amp; 5th!
+            {t.heroIntroBefore}
+            <b>{t.heroIntroJet}</b>
+            {t.heroIntroAfter}
           </p>
 
           {incomingInvites.length > 0 && (
@@ -911,9 +947,9 @@ export default function App() {
               {incomingInvites.map((inv) => (
                 <div className="inapp-invite-card" key={inv.code}>
                   <div>
-                    <strong>{inv.fromName}</strong> sent you an in-app invite!
+                    <strong>{inv.fromName}</strong> {t.sentInAppInvite}
                     <div className="invite-sub">
-                      Room Code: <b>{inv.code}</b> · {inv.playerCount} in lobby
+                      {t.roomCodeLabelShort} <b>{inv.code}</b> · {inv.playerCount} {t.inLobbySuffix}
                     </div>
                   </div>
                   <div className="invite-card-btns">
@@ -922,7 +958,7 @@ export default function App() {
                       className="tiny"
                       onClick={() => acceptInvite(inv.code)}
                     >
-                      Join Room
+                      {t.joinNow}
                     </button>
                     <button
                       type="button"
@@ -931,7 +967,7 @@ export default function App() {
                         setIncomingInvites((prev) => prev.filter((item) => item.code !== inv.code))
                       }
                     >
-                      Dismiss
+                      {t.dismiss}
                     </button>
                   </div>
                 </div>
@@ -946,10 +982,11 @@ export default function App() {
                   <BrandLogo size={30} />
                 </div>
                 <div className="app-card-info">
-                  <div className="app-card-title">PASS &amp; MATCH App</div>
+                  <div className="app-card-title">{t.appTitle}</div>
                   <p>
-                    Download / install the app on your device, then enter Room Code{' '}
-                    <strong>{invitedCode}</strong> below to join!
+                    {t.appDownloadDescBefore}
+                    <strong>{invitedCode}</strong>
+                    {t.appDownloadDescAfter}
                   </p>
                 </div>
                 <button
@@ -958,7 +995,7 @@ export default function App() {
                   onClick={handleInstallApp}
                 >
                   <DownloadIcon size={15} />
-                  <span>{installPrompt ? 'Download App' : 'Install App'}</span>
+                  <span>{installPrompt ? t.downloadApp : t.installApp}</span>
                 </button>
               </div>
               {installHint && <p className="install-hint">{installHint}</p>}
@@ -966,12 +1003,12 @@ export default function App() {
           )}
 
           <form onSubmit={joinRoom}>
-            <label htmlFor="player-name">Your name</label>
+            <label htmlFor="player-name">{t.yourNameLabel}</label>
             <input
               id="player-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Enter your name (English / தமிழ்)"
+              placeholder={t.yourNamePlaceholder}
               maxLength={48}
               autoComplete="nickname"
               autoFocus={Boolean(invitedCode)}
@@ -987,9 +1024,9 @@ export default function App() {
                 >
                   <span className="choice-head btn-with-icon">
                     <PlayIcon size={18} />
-                    <span>Start a New Game</span>
+                    <span>{t.startNewGame}</span>
                   </span>
-                  <small>Play against AI bots (choose 2–5 bots inside)</small>
+                  <small>{t.startNewGameSub}</small>
                 </button>
 
                 <button
@@ -1000,16 +1037,16 @@ export default function App() {
                 >
                   <span className="choice-head btn-with-icon">
                     <UsersIcon size={18} />
-                    <span>Create a Room</span>
+                    <span>{t.createRoom}</span>
                   </span>
-                  <small>Get a room code &amp; invite friends</small>
+                  <small>{t.createRoomSub}</small>
                 </button>
               </div>
             )}
 
             <div className="join-box">
               <label htmlFor="room-code">
-                {invitedCode ? 'Enter room code to join' : 'Or join with a room code'}
+                {invitedCode ? t.enterRoomCodeToJoin : t.orJoinWithCode}
               </label>
               <div className="join">
                 <input
@@ -1020,7 +1057,7 @@ export default function App() {
                     setCode(next);
                     if (!next) setInvitedCode('');
                   }}
-                  placeholder="CODE"
+                  placeholder={t.codePlaceholder}
                   maxLength={5}
                   aria-label="Room code"
                 />
@@ -1029,7 +1066,7 @@ export default function App() {
                   className={invitedCode ? undefined : 'secondary'}
                   disabled={!connected}
                 >
-                  Join room
+                  {t.joinRoom}
                 </button>
               </div>
             </div>
@@ -1042,11 +1079,11 @@ export default function App() {
           )}
 
           <div className="how">
-            <b>HOW TO PLAY</b>
-            <span>1. Sit in circle order &amp; pass 1 paper at a time</span>
-            <span>2. Collect 3–6 matching papers &amp; tap JET! first</span>
-            <span>3. Others race to put hands for 2nd, 3rd, 4th…</span>
-            <span>4. Marks written under each name across rounds</span>
+            <b>{t.howToPlay}</b>
+            <span>{t.how1}</span>
+            <span>{t.how2}</span>
+            <span>{t.how3}</span>
+            <span>{t.how4}</span>
           </div>
         </section>
       ) : (
@@ -1054,30 +1091,36 @@ export default function App() {
           <div className="roomtop">
             {room.isQuickGame ? (
               <div>
-                <div className="eyebrow">SOLO MODE</div>
-                <div className="roomtitle">Quick Game vs AI Bots</div>
+                <div className="eyebrow">{t.soloMode}</div>
+                <div className="roomtitle">{t.quickGameTitle}</div>
               </div>
             ) : (
               <div>
-                <div className="eyebrow">ROOM CODE</div>
+                <div className="eyebrow">{t.roomCodeEyebrow}</div>
                 <div className="roomcode">{room.code}</div>
               </div>
             )}
             <div className="roomtop-actions">
-              <span className="meta-pill">Round {room.roundNumber}</span>
+              <span className="meta-pill">
+                {t.roundPrefix} {room.roundNumber}
+              </span>
               {room.status !== 'lobby' && (
-                <span className="meta-pill">{targetMatch} Cards</span>
+                <span className="meta-pill">
+                  {targetMatch} {t.cardsSuffix}
+                </span>
               )}
-              {room.category && <span className="meta-pill">{room.category}</span>}
+              {room.category && (
+                <span className="meta-pill">{categoryLabel(room.category, uiLang)}</span>
+              )}
               {!room.isQuickGame && (
                 <>
                   <button type="button" className="tiny secondary btn-with-icon" onClick={copyRoomCode}>
                     {copied === 'code' ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                    <span>{copied === 'code' ? 'Copied!' : 'Copy code'}</span>
+                    <span>{copied === 'code' ? t.copied : t.copyCode}</span>
                   </button>
                   <button type="button" className="tiny secondary btn-with-icon" onClick={copyInviteLink}>
                     {copied === 'link' ? <CheckIcon size={14} /> : <LinkIcon size={14} />}
-                    <span>{copied === 'link' ? 'Link copied!' : 'Copy link'}</span>
+                    <span>{copied === 'link' ? t.linkCopied : t.copyLink}</span>
                   </button>
                 </>
               )}
@@ -1086,7 +1129,7 @@ export default function App() {
 
           <div className="players">
             <h3>
-              Circle Seating <small>({room.players.length} / 12)</small>
+              {t.circleSeating} <small>({room.players.length} / 12)</small>
             </h3>
             <div className="playerlist">
               {room.players.map((p, idx) => {
@@ -1102,20 +1145,26 @@ export default function App() {
                     <span className="seat-num">{idx + 1}</span>
                     {isRoomHost && <CrownIcon size={13} className="host-crown" />}
                     {p.name}
-                    {p.id === playerId ? ' (You)' : ''}
+                    {p.id === playerId ? ` ${t.youTag}` : ''}
                     {room.roundsHistory.length > 0 && (
-                      <small className="score-tag"> · {p.totalPoints} pts</small>
+                      <small className="score-tag">
+                        {' '}
+                        · {p.totalPoints} {t.ptsUnit}
+                      </small>
                     )}
                     {room.status === 'playing' && (
-                      <small className="card-count"> · {p.cardCount} papers</small>
+                      <small className="card-count">
+                        {' '}
+                        · {p.cardCount} {t.papersUnit}
+                      </small>
                     )}
                     {room.status === 'lobby' && !room.isQuickGame && activeWordMode === 'each' && (
                       <span className={`badge ${p.wordSubmitted ? 'ready-pill' : 'subtle'}`}>
-                        {p.wordSubmitted ? 'WORD READY' : 'TYPING…'}
+                        {p.wordSubmitted ? t.wordReady : t.typing}
                       </span>
                     )}
-                    {isActive && <span className="badge">TURN</span>}
-                    {isNext && <span className="badge subtle">NEXT</span>}
+                    {isActive && <span className="badge">{t.turnBadge}</span>}
+                    {isNext && <span className="badge subtle">{t.nextBadge}</span>}
                   </span>
                 );
               })}
@@ -1127,14 +1176,16 @@ export default function App() {
               {!room.isQuickGame && (
                 <div className="invite-panel">
                   <div className="invite-panel-head">
-                    <h3>Invite Friends</h3>
-                    <span className="meta-pill">Code: {room.code}</span>
+                    <h3>{t.inviteFriends}</h3>
+                    <span className="meta-pill">
+                      {t.codePrefix} {room.code}
+                    </span>
                   </div>
 
                   <div className="invite-methods">
                     <div className="invite-method-box">
-                      <div className="method-title">Already has PASS &amp; MATCH app</div>
-                      <p className="method-sub">Send the room code directly inside the app:</p>
+                      <div className="method-title">{t.alreadyHasApp}</div>
+                      <p className="method-sub">{t.sendCodeSub}</p>
                       {availableOnlineFriends.length > 0 ? (
                         <div className="online-friends-list">
                           {availableOnlineFriends.map((u) => (
@@ -1146,36 +1197,30 @@ export default function App() {
                                 onClick={() => sendInAppInvite(u.id)}
                               >
                                 <SendIcon size={13} />
-                                <span>Send Code</span>
+                                <span>{t.sendCodeBtn}</span>
                               </button>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <p className="method-empty">
-                          No friends on the home screen right now. Once they open the app and type
-                          their name, you can send the code here.
-                        </p>
+                        <p className="method-empty">{t.noFriendsOnline}</p>
                       )}
                       {inviteStatus && <p className="invite-sent-msg">{inviteStatus}</p>}
                     </div>
 
                     <div className="invite-method-box whatsapp-box">
-                      <div className="method-title">Doesn&apos;t have the app yet</div>
-                      <p className="method-sub">
-                        Share via WhatsApp with the PASS &amp; MATCH app link above and room code
-                        below:
-                      </p>
+                      <div className="method-title">{t.doesNotHaveApp}</div>
+                      <p className="method-sub">{t.waShareSub}</p>
                       <div className="wa-preview">
                         <div className="wa-app-row">
                           <BrandLogo size={24} />
                           <div>
                             <strong>PASS &amp; MATCH</strong>
-                            <small>Download / Open App &amp; Enter Code</small>
+                            <small>{t.waAppSub}</small>
                           </div>
                         </div>
                         <div className="wa-link-line">
-                          Code: <b>{room.code}</b> · {buildInviteLink(room.code)}
+                          {t.codePrefix} <b>{room.code}</b> · {buildInviteLink(room.code)}
                         </div>
                       </div>
                       <div className="wa-actions">
@@ -1185,7 +1230,7 @@ export default function App() {
                           onClick={openWhatsAppShare}
                         >
                           <MessageIcon size={15} />
-                          <span>Send on WhatsApp</span>
+                          <span>{t.sendOnWhatsApp}</span>
                         </button>
                         <button
                           type="button"
@@ -1193,7 +1238,7 @@ export default function App() {
                           onClick={copyInviteLink}
                         >
                           {copied === 'link' ? <CheckIcon size={14} /> : <LinkIcon size={14} />}
-                          <span>{copied === 'link' ? 'Link copied!' : 'Copy link'}</span>
+                          <span>{copied === 'link' ? t.linkCopied : t.copyLink}</span>
                         </button>
                       </div>
                     </div>
@@ -1201,19 +1246,14 @@ export default function App() {
                 </div>
               )}
 
-              <h2>Ready for Round {room.roundNumber}?</h2>
-              <p>
-                Choose how many cards to match, pick a category, and enter{' '}
-                <strong>{room.players.length}</strong> unique words (
-                {isHost ? matchSize : targetMatch} papers each ={' '}
-                {room.players.length * (isHost ? matchSize : targetMatch)} papers total).
-              </p>
+              <h2>{t.readyForRound(room.roundNumber)}</h2>
+              <p>{t.setupSub(room.players.length, isHost ? matchSize : targetMatch)}</p>
 
               {isHost ? (
                 <>
                   {room.isQuickGame && (
                     <>
-                      <label>AI Bots ({botCount} bots + you = {playerCount} players)</label>
+                      <label>{t.aiBotsLabel(botCount, playerCount)}</label>
                       <div className="match-size-row" role="group" aria-label="Number of AI bots">
                         {BOT_COUNTS.map((count) => (
                           <button
@@ -1226,14 +1266,14 @@ export default function App() {
                               syncLobbyConfig({ botCount: count });
                             }}
                           >
-                            {count} Bots
+                            {t.botsBtn(count)}
                           </button>
                         ))}
                       </div>
                     </>
                   )}
 
-                  <label>1. Cards to match per player</label>
+                  <label>{t.step1Cards}</label>
                   <div className="match-size-row" role="group" aria-label="Cards to match">
                     {MATCH_SIZES.map((size) => (
                       <button
@@ -1246,12 +1286,12 @@ export default function App() {
                           syncLobbyConfig({ matchSize: size });
                         }}
                       >
-                        {size} Cards
+                        {size} {t.cardsSuffix}
                       </button>
                     ))}
                   </div>
 
-                  <label>2. Category</label>
+                  <label>{t.step2Category}</label>
                   <div className="categories" role="group" aria-label="Word categories">
                     {CATEGORIES.map((c) => (
                       <button
@@ -1267,7 +1307,7 @@ export default function App() {
                           syncLobbyConfig({ category: c, wordMode: nextMode });
                         }}
                       >
-                        {c}
+                        {categoryLabel(c, uiLang)}
                       </button>
                     ))}
                   </div>
@@ -1283,7 +1323,7 @@ export default function App() {
                           syncLobbyConfig({ wordMode: 'each' });
                         }}
                       >
-                        Each player writes 1 word
+                        {t.eachWritesWord}
                       </button>
                     )}
                     <button
@@ -1295,7 +1335,7 @@ export default function App() {
                         syncLobbyConfig({ wordMode: 'write' });
                       }}
                     >
-                      Host writes all
+                      {t.hostWritesAll}
                     </button>
                     {category !== 'Custom' && (
                       <button
@@ -1307,7 +1347,7 @@ export default function App() {
                           syncLobbyConfig({ wordMode: 'auto' });
                         }}
                       >
-                        Auto-pick {category}
+                        {t.autoPick(categoryLabel(category, uiLang))}
                       </button>
                     )}
                     {wordEntryMode === 'auto' && category !== 'Custom' && (
@@ -1334,7 +1374,7 @@ export default function App() {
                     <div className="custom-box each-word-box">
                       {category === 'Custom' && (
                         <>
-                          <label htmlFor="custom-topic">Custom topic name (English / தமிழ், optional)</label>
+                          <label htmlFor="custom-topic">{t.customTopicLabel}</label>
                           <input
                             id="custom-topic"
                             value={customTopic}
@@ -1342,17 +1382,17 @@ export default function App() {
                               setCustomTopic(e.target.value);
                               syncLobbyConfig({ customCategoryName: e.target.value });
                             }}
-                            placeholder="e.g. Classic Tamil Movies / தமிழ் படங்கள்"
+                            placeholder={t.customTopicPlaceholder}
                             maxLength={48}
                           />
                         </>
                       )}
                       <div className="custom-header">
                         <label htmlFor="my-one-word">
-                          3. Submit your 1 secret {category === 'Custom' ? 'word' : `${category} word`}
+                          {t.submitSecretWord(categoryLabel(category, uiLang), category === 'Custom')}
                         </label>
                         <span className={`word-counter ${submittedCount === playerCount ? 'ready' : ''}`}>
-                          {submittedCount} / {playerCount} players ready
+                          {t.playersReadyCount(submittedCount, playerCount)}
                         </span>
                       </div>
                       <form className="each-word-form" onSubmit={submitMyWord}>
@@ -1360,16 +1400,16 @@ export default function App() {
                           id="my-one-word"
                           value={myWordInput}
                           onChange={(e) => setMyWordInput(e.target.value)}
-                          placeholder={`Type 1 ${category} word (English / தமிழ்)`}
+                          placeholder={t.typeOneWordPlaceholder(categoryLabel(category, uiLang))}
                           maxLength={64}
                         />
                         <button type="submit" className="tiny">
-                          {room.mySubmittedWord ? 'Update Word' : 'Submit Word'}
+                          {room.mySubmittedWord ? t.updateWord : t.submitWord}
                         </button>
                       </form>
                       {room.mySubmittedWord && (
                         <p className="submitted-note">
-                          Your word is locked in: <strong>{room.mySubmittedWord}</strong>
+                          {t.wordLockedIn} <strong>{room.mySubmittedWord}</strong>
                         </p>
                       )}
                     </div>
@@ -1379,12 +1419,15 @@ export default function App() {
                     <div className="custom-box">
                       {category === 'Custom' && (
                         <>
-                          <label htmlFor="custom-topic">Custom topic name (English / தமிழ், optional)</label>
+                          <label htmlFor="custom-topic">{t.customTopicLabel}</label>
                           <input
                             id="custom-topic"
                             value={customTopic}
-                            onChange={(e) => setCustomTopic(e.target.value)}
-                            placeholder="e.g. Classic Tamil Movies / தமிழ் படங்கள்"
+                            onChange={(e) => {
+                              setCustomTopic(e.target.value);
+                              syncLobbyConfig({ customCategoryName: e.target.value });
+                            }}
+                            placeholder={t.customTopicPlaceholder}
                             maxLength={48}
                           />
                         </>
@@ -1392,7 +1435,7 @@ export default function App() {
 
                       <div className="custom-header">
                         <label>
-                          3. Enter {playerCount} different {category === 'Custom' ? 'words' : `${category} names`} (English or தமிழ்)
+                          {t.enterDiffWords(playerCount, categoryLabel(category, uiLang), category === 'Custom')}
                         </label>
                         <div className="custom-tools">
                           {category !== 'Custom' && (
@@ -1402,19 +1445,19 @@ export default function App() {
                                 className="tiny secondary"
                                 onClick={() => autoFillWords('en')}
                               >
-                                Sample (EN)
+                                {t.sampleEn}
                               </button>
                               <button
                                 type="button"
                                 className="tiny secondary"
                                 onClick={() => autoFillWords('ta')}
                               >
-                                Sample (தமிழ்)
+                                {t.sampleTa}
                               </button>
                             </>
                           )}
                           <button type="button" className="tiny secondary" onClick={clearWordSlots}>
-                            Clear
+                            {t.clear}
                           </button>
                           <span
                             className={`word-counter ${parsedWords.unique.length === playerCount && !parsedWords.hasDuplicates
@@ -1422,7 +1465,7 @@ export default function App() {
                                 : ''
                               }`}
                           >
-                            {parsedWords.unique.length} / {playerCount} words
+                            {t.wordsCount(parsedWords.unique.length, playerCount)}
                           </span>
                         </div>
                       </div>
@@ -1437,7 +1480,7 @@ export default function App() {
                               placeholder={
                                 SAMPLE_WORDS[category]?.[idx] && TAMIL_SAMPLE_WORDS[category]?.[idx]
                                   ? `e.g. ${SAMPLE_WORDS[category][idx]} / ${TAMIL_SAMPLE_WORDS[category][idx]}`
-                                  : `Word #${idx + 1} (EN / தமிழ்)`
+                                  : t.wordSlotPlaceholder(idx + 1)
                               }
                               maxLength={64}
                               aria-label={`${category} word ${idx + 1}`}
@@ -1447,7 +1490,7 @@ export default function App() {
                       </div>
 
                       {parsedWords.hasDuplicates && (
-                        <p className="hint-warn">Duplicate words detected — every word must be unique.</p>
+                        <p className="hint-warn">{t.duplicateWordsWarn}</p>
                       )}
                     </div>
                   )}
@@ -1455,12 +1498,12 @@ export default function App() {
                   {playerCount >= 2 && (
                     <div className="marks-box">
                       <div className="custom-header">
-                        <label>4. Marks by hand placement ({playerCount} players)</label>
+                        <label>{t.marksStepLabel(playerCount)}</label>
                       </div>
                       <div className="marks-grid">
                         {pointsInputs.map((pts, idx) => (
                           <div className="mark-item" key={idx}>
-                            <span className="mark-rank">{ordinal(idx + 1)}</span>
+                            <span className="mark-rank">{ordinalLabel(idx + 1, uiLang)}</span>
                             <input
                               type="number"
                               min={0}
@@ -1469,7 +1512,7 @@ export default function App() {
                               onChange={(e) => updatePointForRank(idx, e.target.value)}
                               aria-label={`Points for ${ordinal(idx + 1)} place`}
                             />
-                            <span className="mark-unit">pts</span>
+                            <span className="mark-unit">{t.ptsUnit}</span>
                           </div>
                         ))}
                       </div>
@@ -1483,13 +1526,13 @@ export default function App() {
                       disabled={playerCount < 2 || !wordsReady}
                     >
                       {playerCount < 2
-                        ? 'Waiting for at least 2 players…'
-                        : `Shuffle papers & start Round ${room.roundNumber}`}
+                        ? t.waitingMinPlayers
+                        : t.shuffleAndStart(room.roundNumber)}
                     </button>
 
                     {room.roundsHistory.length > 0 && (
                       <button type="button" className="secondary" onClick={finishSession}>
-                        Enough — Finish &amp; Show Final Winners
+                        {t.enoughShowFinal}
                       </button>
                     )}
                   </div>
@@ -1498,24 +1541,27 @@ export default function App() {
                 <div className="guest-lobby-box">
                   <div className="guest-meta-row">
                     <span className="meta-pill">
-                      Category:{' '}
+                      {t.categoryLabelPrefix}{' '}
                       {activeCategory === 'Custom' && activeCustomTopic
-                        ? `Custom: ${activeCustomTopic}`
-                        : activeCategory}
+                        ? `${categoryLabel('Custom', uiLang)}: ${activeCustomTopic}`
+                        : categoryLabel(activeCategory, uiLang)}
                     </span>
-                    <span className="meta-pill">{room.matchSize} Cards</span>
+                    <span className="meta-pill">
+                      {room.matchSize} {t.cardsSuffix}
+                    </span>
                   </div>
 
                   {activeWordMode === 'each' ? (
                     <div className="custom-box each-word-box">
                       <div className="custom-header">
                         <label htmlFor="guest-one-word">
-                          Enter your 1 secret{' '}
-                          {activeCategory === 'Custom' ? 'word' : `${activeCategory} word`} (English /
-                          தமிழ்)
+                          {t.guestEnterOneWord(
+                            categoryLabel(activeCategory, uiLang),
+                            activeCategory === 'Custom'
+                          )}
                         </label>
                         <span className={`word-counter ${submittedCount === playerCount ? 'ready' : ''}`}>
-                          {submittedCount} / {playerCount} players ready
+                          {t.playersReadyCount(submittedCount, playerCount)}
                         </span>
                       </div>
                       <form className="each-word-form" onSubmit={submitMyWord}>
@@ -1523,22 +1569,22 @@ export default function App() {
                           id="guest-one-word"
                           value={myWordInput}
                           onChange={(e) => setMyWordInput(e.target.value)}
-                          placeholder={`Type 1 ${activeCategory} word`}
+                          placeholder={t.guestTypeWordPlaceholder(categoryLabel(activeCategory, uiLang))}
                           maxLength={64}
                         />
                         <button type="submit" className="tiny">
-                          {room.mySubmittedWord ? 'Update Word' : 'Submit Word'}
+                          {room.mySubmittedWord ? t.updateWord : t.submitWord}
                         </button>
                       </form>
                       {room.mySubmittedWord && (
                         <p className="submitted-note">
-                          Your word is locked in: <strong>{room.mySubmittedWord}</strong>
+                          {t.wordLockedIn} <strong>{room.mySubmittedWord}</strong>
                         </p>
                       )}
                     </div>
                   ) : (
                     <p className="waiting">
-                      Waiting for {hostPlayer?.name || 'the host'} to set up Round {room.roundNumber}…
+                      {t.waitingForHostRound(hostPlayer?.name || 'host', room.roundNumber)}
                     </p>
                   )}
                 </div>
@@ -1549,6 +1595,7 @@ export default function App() {
                   players={room.players}
                   roundsHistory={room.roundsHistory}
                   standings={room.sessionStandings}
+                  uiLang={uiLang}
                 />
               )}
             </div>
@@ -1556,8 +1603,8 @@ export default function App() {
 
           {room.status === 'shuffling' && (
             <div className="shuffle-stage" aria-live="polite">
-              <div className="eyebrow">SHUFFLING CHITS · ROUND {room.roundNumber}</div>
-              <h2>Shaking all {room.players.length * targetMatch} papers in hand…</h2>
+              <div className="eyebrow">{t.shufflingEyebrow(room.roundNumber)}</div>
+              <h2>{t.shufflingTitle(room.players.length * targetMatch)}</h2>
 
               <div className="shuffle-bowl" aria-hidden="true">
                 <div className="chit-cloud">
@@ -1572,8 +1619,7 @@ export default function App() {
               </div>
 
               <p className="shuffle-sub">
-                Mixing {room.players.length} unique words × {targetMatch} copies and dealing{' '}
-                {targetMatch} papers to each player…
+                {t.shufflingSub(room.players.length, targetMatch)}
               </p>
             </div>
           )}
@@ -1583,14 +1629,12 @@ export default function App() {
               {canCallJet ? (
                 <div className="jet-ready-banner" role="alert">
                   <div>
-                    <strong>
-                      {targetMatch} MATCHING PAPERS: “{myMatchedWord}”!
-                    </strong>
-                    <p>You hold {targetMatch} matching papers — slam your hand and call JET now!</p>
+                    <strong>{t.matchingBannerTitle(targetMatch, myMatchedWord)}</strong>
+                    <p>{t.matchingBannerSub(targetMatch)}</p>
                   </div>
                   <button type="button" className="jet-btn btn-with-icon" onClick={callJet}>
                     <HandIcon size={20} />
-                    <span>CALL JET!</span>
+                    <span>{t.callJetBtn}</span>
                   </button>
                 </div>
               ) : (
@@ -1598,16 +1642,21 @@ export default function App() {
                   <div className="turnbanner-top">
                     <span>
                       {hasMatchWithFour
-                        ? `YOUR TURN — You matched ${targetMatch} × “${myMatchedWord}”! Pass 1 extra paper to ${nextPlayer?.name ?? 'the next player'
-                        } first, then call JET!`
+                        ? t.turnExtraCardMatch(
+                            targetMatch,
+                            myMatchedWord,
+                            nextPlayer?.name ?? t.nextPlayerFallback
+                          )
                         : myTurn
                           ? secondsLeft === 0
-                            ? `HURRY! Pass one paper to ${nextPlayer?.name ?? 'the next player'} now!`
-                            : `YOUR TURN — select one paper to pass to ${nextPlayer?.name ?? 'the next player'}`
+                            ? t.turnHurry(nextPlayer?.name ?? t.nextPlayerFallback)
+                            : t.turnYours(nextPlayer?.name ?? t.nextPlayerFallback)
                           : secondsLeft === 0
-                            ? `Waiting for ${activePlayer?.name ?? 'next player'} to pass quickly…`
-                            : `${activePlayer?.name ?? 'Next player'} is choosing a paper to pass to ${nextPlayer?.name ?? 'the next player'
-                            }…`}
+                            ? t.turnWaitingQuickly(activePlayer?.name ?? t.nextPlayerShort)
+                            : t.turnOther(
+                                activePlayer?.name ?? t.nextPlayerShort,
+                                nextPlayer?.name ?? t.nextPlayerFallback
+                              )}
                     </span>
                     {secondsLeft !== null && room.turnDuration > 0 && (
                       <span className={`turn-timer ${secondsLeft <= 3 ? 'urgent' : ''}`}>
@@ -1621,12 +1670,12 @@ export default function App() {
 
               <div className="hand-header">
                 <h2>
-                  Your papers <small>({myCards.length})</small>
+                  {t.yourPapers} <small>({myCards.length})</small>
                 </h2>
                 <span className="pass-counter">
                   {unopenedCount > 0
-                    ? `Tap folded ${unopenedCount === 1 ? 'chit' : 'chits'} to open (${unopenedCount} left)`
-                    : `Passes: ${room.passCount}`}
+                    ? t.tapToOpenChits(unopenedCount)
+                    : `${t.passesPrefix} ${room.passCount}`}
                 </span>
               </div>
 
@@ -1656,14 +1705,14 @@ export default function App() {
                       onClick={() => handleCardClick(i)}
                       disabled={!clickable}
                     >
-                      {isNewlyReceived && <span className="new-tag">NEW</span>}
+                      {isNewlyReceived && <span className="new-tag">{t.newTag}</span>}
                       {isOpened ? (
                         <span className="chit-word">{card}</span>
                       ) : (
                         <span className="chit-folded-face">
                           <span className="chit-crease" aria-hidden="true" />
-                          <span className="chit-label">Chit #{i + 1}</span>
-                          <small>Tap to open</small>
+                          <span className="chit-label">{t.chitLabel(i + 1)}</span>
+                          <small>{t.tapToOpen}</small>
                         </span>
                       )}
                     </button>
@@ -1680,8 +1729,8 @@ export default function App() {
                 >
                   <span>
                     {!allCardsRevealed
-                      ? `Open all chits first (${unopenedCount} left)`
-                      : `Pass selected paper to ${nextPlayer?.name ?? 'next player'}`}
+                      ? t.openChitsFirst(unopenedCount)
+                      : t.passSelectedPaper(nextPlayer?.name ?? t.nextPlayerShort)}
                   </span>
                   {allCardsRevealed && <ArrowRightIcon size={16} />}
                 </button>
@@ -1693,17 +1742,17 @@ export default function App() {
                     <div className="reminder-icon-badge" aria-hidden="true">
                       <TimerIcon size={28} />
                     </div>
-                    <h3 id="pass-reminder-title">Quickly pass the chits!</h3>
+                    <h3 id="pass-reminder-title">{t.reminderTitle}</h3>
                     <p>
                       {!allCardsRevealed
-                        ? `Your 15 seconds are up — open your remaining ${unopenedCount} folded ${unopenedCount === 1 ? 'chit' : 'chits'} and pass one now!`
-                        : `Your 15 seconds are up — pick one chit from your hand and pass it to ${nextPlayer?.name ?? 'the next player'}!`}
+                        ? t.reminderBodyUnopened(unopenedCount)
+                        : t.reminderBodyOpened(nextPlayer?.name ?? t.nextPlayerFallback)}
                     </p>
                     <button
                       type="button"
                       onClick={() => setShowPassReminder(false)}
                     >
-                      Pass a chit now
+                      {t.reminderBtn}
                     </button>
                   </div>
                 </div>
@@ -1712,15 +1761,15 @@ export default function App() {
               <div className="lastpass" aria-live="polite">
                 {room.lastPass ? (
                   <>
-                    {room.lastPass.from} passed a paper to {room.lastPass.to}.
+                    {t.passedPaperLine(room.lastPass.from, room.lastPass.to)}
                     {room.lastPass.toId === playerId &&
                       room.receivedCard &&
                       revealedCards[myCards.length - 1] && (
-                        <strong> You received “{room.receivedCard}”.</strong>
+                        <strong>{t.youReceivedWord(room.receivedCard)}</strong>
                       )}
                   </>
                 ) : (
-                  'Papers dealt! Tap each chit to open it.'
+                  t.papersDealtTap
                 )}
               </div>
             </div>
@@ -1729,34 +1778,33 @@ export default function App() {
           {room.status === 'jet_race' && (
             <div className="jet-arena">
               <div className="jet-alert" role="alert">
-                <div className="eyebrow">JET CALLED! · {targetMatch} × {room.winner?.word}</div>
+                <div className="eyebrow">
+                  {t.jetCalledEyebrow(targetMatch, room.winner?.word ?? '')}
+                </div>
                 <h2 className="heading-with-icon">
                   <HandIcon size={28} />
-                  <span>{room.winner?.name} called JET!</span>
+                  <span>{t.calledJetHeading(room.winner?.name ?? '')}</span>
                 </h2>
-                <p>Put your hand on the stack as fast as you can for 2nd, 3rd, 4th place!</p>
+                <p>{t.putHandInstruction}</p>
               </div>
 
               {!myHandStackEntry ? (
                 <button type="button" className="put-hand-btn" onClick={putHand}>
                   <span className="btn-with-icon">
                     <HandIcon size={24} />
-                    <span>PUT YOUR HAND NOW!</span>
+                    <span>{t.putHandNow}</span>
                   </span>
-                  <small>Tap or press Spacebar</small>
+                  <small>{t.tapOrSpace}</small>
                 </button>
               ) : (
                 <div className="hand-placed-note btn-with-icon">
                   <HandIcon size={18} />
-                  <span>
-                    You placed your hand in <strong>{ordinal(myHandStackEntry.rank)}</strong> place!
-                    Waiting for the rest…
-                  </span>
+                  <span>{t.handPlacedRank(ordinalLabel(myHandStackEntry.rank, uiLang))}</span>
                 </div>
               )}
 
               <div className="hand-stack-pile">
-                <h3>Hand Stack Order</h3>
+                <h3>{t.handStackOrder}</h3>
                 <div className="stack-layers">
                   {room.handStack.map((entry) => (
                     <div
@@ -1765,17 +1813,17 @@ export default function App() {
                     >
                       <span className="stack-rank icon-inline">
                         <MedalIcon rank={entry.rank} size={16} />
-                        <span>{ordinal(entry.rank)}</span>
+                        <span>{ordinalLabel(entry.rank, uiLang)}</span>
                       </span>
                       <span className="stack-name icon-inline">
                         <HandIcon size={15} />
                         <span>
                           {entry.name}
-                          {entry.id === playerId ? ' (You)' : ''}
+                          {entry.id === playerId ? ` ${t.youTag}` : ''}
                         </span>
                       </span>
                       <span className="stack-tag">
-                        {entry.calledJet ? 'JET!' : 'Placed hand'}
+                        {entry.calledJet ? t.jetTag : t.placedHandTag}
                       </span>
                     </div>
                   ))}
@@ -1784,7 +1832,7 @@ export default function App() {
 
               {isHost && (
                 <button type="button" className="tiny secondary" onClick={finishJetRace}>
-                  Lock remaining players &amp; finish round
+                  {t.lockFinishRound}
                 </button>
               )}
             </div>
@@ -1802,35 +1850,39 @@ export default function App() {
                   </div>
                 )}
                 <div className="eyebrow">
-                  ROUND {room.roundNumber} COMPLETE · {room.passCount} PASSES
+                  {t.roundCompleteEyebrow(room.roundNumber, room.passCount)}
                 </div>
                 <h2>
                   {isRoundWinner
-                    ? `You won Round ${room.roundNumber}!`
-                    : `${room.winner?.name} called JET first!`}
+                    ? t.youWonRound(room.roundNumber)
+                    : t.calledJetFirst(room.winner?.name ?? '')}
                 </h2>
-              <p>
-                Matched {targetMatch} <b>{room.winner?.word}</b> papers. Hand-stack results &amp; marks:
-              </p>
+              <p>{t.matchedSummary(targetMatch, room.winner?.word ?? '')}</p>
 
               {room.currentRoundStandings && (
                 <div className="round-marks">
-                  <h3>Round {room.roundNumber} Hand-Stack Placement</h3>
+                  <h3>{t.roundHandStackPlacement(room.roundNumber)}</h3>
                   <div className="round-ranks">
                     {room.currentRoundStandings.map((s) => (
                       <div key={s.id} className={`rank-row rank-${s.rank}`}>
                         <span className="rank-medal icon-inline">
                           <MedalIcon rank={s.rank} size={16} />
-                          <span>{ordinal(s.rank)}</span>
+                          <span>{ordinalLabel(s.rank, uiLang)}</span>
                         </span>
                         <span className="rank-name">
                           {s.name}
-                          {s.id === playerId ? ' (You)' : ''}
+                          {s.id === playerId ? ` ${t.youTag}` : ''}
                         </span>
                         <span className="rank-detail">
-                          {s.calledJet ? 'Called JET!' : s.autoPlaced ? 'Last hand' : 'Stacked hand'}
+                          {s.calledJet
+                            ? t.calledJetDetail
+                            : s.autoPlaced
+                              ? t.lastHandDetail
+                              : t.stackedHandDetail}
                         </span>
-                        <span className="rank-pts">+{s.points} pts</span>
+                        <span className="rank-pts">
+                          +{s.points} {t.ptsUnit}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -1841,11 +1893,12 @@ export default function App() {
                 players={room.players}
                 roundsHistory={room.roundsHistory}
                 standings={room.sessionStandings}
+                uiLang={uiLang}
               />
 
               {room.finalHands && (
                 <div className="final-hands">
-                  <h3>Final hands</h3>
+                  <h3>{t.finalHandsTitle}</h3>
                   <div className="final-grid">
                     {room.finalHands.map((hand) => (
                       <div
@@ -1856,7 +1909,7 @@ export default function App() {
                           {hand.id === room.winner?.id && <HandIcon size={14} />}
                           <span>
                             {hand.name}
-                            {hand.id === playerId ? ' (You)' : ''}
+                            {hand.id === playerId ? ` ${t.youTag}` : ''}
                           </span>
                         </div>
                         <div className="final-chips">
@@ -1880,17 +1933,16 @@ export default function App() {
                 {isHost ? (
                   <div className="host-end-actions">
                     <button type="button" className="btn-with-icon" onClick={nextRound}>
-                      <span>Next Round (Round {room.roundNumber + 1})</span>
+                      <span>{t.nextRoundBtn(room.roundNumber + 1)}</span>
                       <ArrowRightIcon size={16} />
                     </button>
                     <button type="button" className="secondary" onClick={finishSession}>
-                      Enough — Finalize &amp; Calculate Marks
+                      {t.enoughFinalizeMarks}
                     </button>
                   </div>
                 ) : (
                   <p className="waiting">
-                    Waiting for {hostPlayer?.name || 'the host'} to start Round {room.roundNumber + 1} or
-                    finalize the match…
+                    {t.waitingHostNextRound(hostPlayer?.name || 'host', room.roundNumber + 1)}
                   </p>
                 )}
               </div>
@@ -1915,6 +1967,7 @@ export default function App() {
                     totalPoints={mySessionStanding?.totalPoints ?? 0}
                     wins={mySessionStanding?.wins ?? 0}
                     onReplay={replayCrackers}
+                    uiLang={uiLang}
                   />
                 ) : (
                   <div className="trophy-badge champion" aria-hidden="true">
@@ -1923,23 +1976,19 @@ export default function App() {
                 )}
 
                 <div className="eyebrow">
-                  FINAL SCORE SHEET · {room.roundsHistory.length}{' '}
-                  {room.roundsHistory.length === 1 ? 'ROUND' : 'ROUNDS'} PLAYED
+                  {t.finalScoreSheetEyebrow(room.roundsHistory.length)}
                 </div>
                 {!isSessionChampion && (
-                  <h2>
-                    {room.sessionStandings[0]?.name
-                      ? `${room.sessionStandings[0].name} is 1st Overall!`
-                      : 'Final Standings'}
-                  </h2>
+                  <h2>{t.overallFirstHeading(room.sessionStandings[0]?.name)}</h2>
                 )}
-                <p>Marks tallied under each player&apos;s name across all rounds.</p>
+                <p>{t.marksTalliedSub}</p>
 
               <ScoreSheet
                 players={room.players}
                 roundsHistory={room.roundsHistory}
                 standings={room.sessionStandings}
                 isFinal
+                uiLang={uiLang}
               />
 
               <div className="podium-list">
@@ -1951,15 +2000,15 @@ export default function App() {
                       </span>
                       <div>
                         <div className="podium-title">
-                          {ordinal(s.rank)} Winner — {s.name}
-                          {s.id === playerId ? ' (You)' : ''}
+                          {t.winnerRankTitle(ordinalLabel(s.rank, uiLang), s.name)}
+                          {s.id === playerId ? ` ${t.youTag}` : ''}
                         </div>
-                        <div className="podium-sub">
-                          {s.wins} JET {s.wins === 1 ? 'win' : 'wins'}
-                        </div>
+                        <div className="podium-sub">{t.jetWinsSub(s.wins)}</div>
                       </div>
                     </div>
-                    <div className="podium-score">{s.totalPoints} pts</div>
+                    <div className="podium-score">
+                      {s.totalPoints} {t.ptsUnit}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1967,11 +2016,11 @@ export default function App() {
               <div className="winner-actions">
                 {isHost ? (
                   <button type="button" onClick={startNewSession}>
-                    Start Brand New Match (Reset Marks)
+                    {t.startBrandNewMatch}
                   </button>
                 ) : (
                   <p className="waiting">
-                    Waiting for {hostPlayer?.name || 'the host'} to start a new match…
+                    {t.waitingHostNewMatch(hostPlayer?.name || 'host')}
                   </p>
                 )}
               </div>
@@ -1982,18 +2031,18 @@ export default function App() {
           {room.status === 'paused' && (
             <div className="paused-box">
               <p className="error" role="alert">
-                {room.pausedReason || 'A player disconnected. The game is paused.'}
+                {room.pausedReason || t.pausedDefault}
               </p>
               {isHost && (
                 <div className="host-end-actions">
                   {room.players.length >= 1 && (
                     <button type="button" onClick={nextRound}>
-                      Return room to lobby
+                      {t.returnRoomLobby}
                     </button>
                   )}
                   {room.roundsHistory.length > 0 && (
                     <button type="button" className="secondary" onClick={finishSession}>
-                      Finalize &amp; Calculate Marks
+                      {t.finalizeCalculateMarks}
                     </button>
                   )}
                 </div>
@@ -2008,13 +2057,13 @@ export default function App() {
           )}
 
           <button type="button" className="exit secondary" onClick={leaveRoom}>
-            {room.isQuickGame ? 'Exit game' : 'Leave room'}
+            {room.isQuickGame ? t.exitGame : t.leaveRoom}
           </button>
         </section>
       )}
 
       <footer className="my-6 text-center text-xs text-slate-400">
-        Made for good friends &amp; great game nights.
+        {t.footerNote}
       </footer>
     </main>
   );
@@ -2024,14 +2073,17 @@ function ScoreSheet({
   players,
   roundsHistory,
   standings,
-  isFinal = false
+  isFinal = false,
+  uiLang = 'en'
 }: {
   players: Player[];
   roundsHistory: RoundRecord[];
   standings: SessionStanding[];
   isFinal?: boolean;
+  uiLang?: UiLang;
 }) {
   if (!roundsHistory.length || !standings.length) return null;
+  const t = getUiText(uiLang);
 
   const standingById = new Map(standings.map((s) => [s.id, s]));
   const orderedCols: SessionStanding[] = [];
@@ -2055,18 +2107,18 @@ function ScoreSheet({
         <div className="sheet-title-row">
           <h3 className="icon-inline">
             <SheetIcon size={18} />
-            <span>Marks Paper Sheet</span>
+            <span>{t.marksPaperSheet}</span>
           </h3>
-          {isFinal && <span className="final-stamp">FINAL RESULT</span>}
+          {isFinal && <span className="final-stamp">{t.finalResultStamp}</span>}
         </div>
         <div className="table-scroll paper-scroll">
           <table className="scoreboard notebook-sheet ruled-paper">
             <thead>
               <tr>
-                <th>Round</th>
+                <th>{t.roundCol}</th>
                 {orderedCols.map((s, idx) => (
                   <th key={s.id} className={s.rank === 1 && isFinal ? 'winner-col-head' : ''}>
-                    <div className="col-player-num">Player {idx + 1}</div>
+                    <div className="col-player-num">{t.playerCol(idx + 1)}</div>
                     <div className="col-player-name">{s.name}</div>
                   </th>
                 ))}
@@ -2076,8 +2128,12 @@ function ScoreSheet({
               {roundsHistory.map((r) => (
                 <tr key={r.roundNumber}>
                   <td className="round-label">
-                    Round {r.roundNumber}
-                    {r.category ? <small className="round-cat"> · {r.category}</small> : ''}
+                    {t.roundPrefix} {r.roundNumber}
+                    {r.category ? (
+                      <small className="round-cat"> · {categoryLabel(r.category, uiLang)}</small>
+                    ) : (
+                      ''
+                    )}
                   </td>
                   {orderedCols.map((s) => {
                     const rp = s.roundPoints[r.roundNumber];
@@ -2086,7 +2142,7 @@ function ScoreSheet({
                         {rp ? (
                           <span className="sheet-cell">
                             <strong>{rp.points}</strong>
-                            <small className="sheet-rank">{ordinal(rp.rank)}</small>
+                            <small className="sheet-rank">{ordinalLabel(rp.rank, uiLang)}</small>
                           </span>
                         ) : (
                           '—'
@@ -2097,7 +2153,7 @@ function ScoreSheet({
                 </tr>
               ))}
               <tr className="total-row">
-                <td>Total</td>
+                <td>{t.totalCol}</td>
                 {orderedCols.map((s) => (
                   <td key={s.id} className="total-col">
                     {s.totalPoints}
@@ -2105,12 +2161,12 @@ function ScoreSheet({
                 ))}
               </tr>
               <tr className="place-row">
-                <td>{isFinal ? 'Winner' : 'Standing'}</td>
+                <td>{isFinal ? t.winnerCol : t.standingCol}</td>
                 {orderedCols.map((s) => (
                   <td key={s.id} className={s.rank === 1 ? 'first-place-cell' : ''}>
                     <span className="icon-inline center-inline">
                       <MedalIcon rank={s.rank} size={15} />
-                      <span>{ordinal(s.rank)}</span>
+                      <span>{ordinalLabel(s.rank, uiLang)}</span>
                     </span>
                   </td>
                 ))}
@@ -2203,18 +2259,21 @@ function ChampionTrophyShowcase({
   winnerName,
   totalPoints,
   wins,
-  onReplay
+  onReplay,
+  uiLang
 }: {
   winnerName: string;
   totalPoints: number;
   wins: number;
   onReplay: () => void;
+  uiLang: UiLang;
 }) {
+  const t = getUiText(uiLang);
   return (
     <div className="champion-trophy-showcase mx-auto mb-6 flex flex-col items-center rounded-3xl px-6 py-8 text-center">
       <div className="champion-pill mb-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-extrabold tracking-widest uppercase">
         <CrownIcon size={15} />
-        <span>1st Overall Champion</span>
+        <span>{t.championPill}</span>
       </div>
 
       <div className="champion-pedestal relative my-2 grid place-items-center" aria-hidden="true">
@@ -2226,10 +2285,10 @@ function ChampionTrophyShowcase({
       </div>
 
       <h2 className="mt-4 mb-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
-        {winnerName} (You) Won!
+        {t.championWonHeadline(winnerName)}
       </h2>
       <p className="mb-4 text-sm font-semibold text-amber-100/90">
-        {totalPoints} Total Points · {wins} JET {wins === 1 ? 'Win' : 'Wins'}
+        {t.championStats(totalPoints, wins)}
       </p>
 
       <button
@@ -2237,7 +2296,7 @@ function ChampionTrophyShowcase({
         className="tiny secondary replay-crackers-btn"
         onClick={onReplay}
       >
-        Burst Crackers Again
+        {t.burstCrackersAgain}
       </button>
     </div>
   );
