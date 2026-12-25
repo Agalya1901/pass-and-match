@@ -889,18 +889,18 @@ export default function App() {
   );
 
   return (
-    <main className="shell mx-auto max-w-[800px] px-3.5 py-5 sm:px-6 sm:py-7">
-      <header className="mb-7 flex items-center justify-between gap-3.5">
-        <div className="brand-wrap flex items-center gap-3.5">
+    <main className="shell mx-auto max-w-[860px] px-3.5 py-5 sm:px-6 sm:py-7">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-7">
+        <div className="brand-wrap flex min-w-0 items-center gap-3">
           <div className="logo flex shrink-0 items-center justify-center rounded-2xl" aria-hidden="true">
             <BrandLogo size={36} />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="brand font-bold tracking-[2px]">PASS &amp; MATCH</div>
             <div className="tagline text-[11px] font-semibold tracking-widest">{t.tagline}</div>
           </div>
         </div>
-        <div className="header-controls flex items-center gap-2.5">
+        <div className="header-controls flex flex-wrap items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             className="sound-toggle inline-flex items-center gap-1.5 rounded-full transition-transform active:scale-95"
@@ -2111,7 +2111,12 @@ function ScoreSheet({
           </h3>
           {isFinal && <span className="final-stamp">{t.finalResultStamp}</span>}
         </div>
-        <div className="table-scroll paper-scroll">
+        <div
+          className="table-scroll paper-scroll"
+          role="region"
+          tabIndex={0}
+          aria-label={t.marksPaperSheet}
+        >
           <table className="scoreboard notebook-sheet ruled-paper">
             <thead>
               <tr>
