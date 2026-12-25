@@ -1482,9 +1482,179 @@ button:disabled {
 }
 
 .winner {
+  position: relative;
+  overflow: hidden;
   text-align: center;
   padding: 26px 0 12px;
   border-top: 1px solid rgba(162, 145, 240, 0.22);
+}
+
+.trophy-celebration-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 34px;
+}
+
+.papers-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.flying-paper {
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  width: 22px;
+  height: 15px;
+  border-radius: 3px;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.flying-paper::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(20, 13, 43, 0.28);
+}
+
+.flying-paper.tone-cream {
+  background: linear-gradient(135deg, #fffdf7 0%, #f5e6c8 100%);
+}
+
+.flying-paper.tone-gold {
+  background: linear-gradient(135deg, #ffe69a 0%, #ffd166 100%);
+}
+
+.flying-paper.tone-coral {
+  background: linear-gradient(135deg, #ff9ab0 0%, #ff5e7e 100%);
+}
+
+.flying-paper.tone-mint {
+  background: linear-gradient(135deg, #86efac 0%, #34d399 100%);
+}
+
+.flying-paper.tone-violet {
+  background: linear-gradient(135deg, #d8b4fe 0%, #a78bfa 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flying-paper {
+    animation: paper-fly-above var(--dur, 3s) cubic-bezier(0.18, 0.84, 0.32, 1) var(--delay, 0s) forwards;
+  }
+}
+
+@keyframes paper-fly-above {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) rotate(0deg) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.45), calc(var(--dy) * 0.6))
+      rotate(calc(var(--rot) * 0.5)) scale(var(--scale, 1));
+  }
+  55% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx)), var(--dy))
+      rotate(var(--rot)) scale(var(--scale, 1));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx) * 1.18), calc(var(--dy) + 52px))
+      rotate(calc(var(--rot) * 1.65)) scale(calc(var(--scale, 1) * 0.85));
+  }
+}
+
+.fireworks-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.firework-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: scale(var(--burst-scale, 1));
+}
+
+.firework-core {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.firework-spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 3.5px;
+  margin: -1.75px 0 0 -6px;
+  border-radius: 999px;
+  background: var(--spark-color, #ffd166);
+  opacity: 0;
+  transform: rotate(var(--angle, 0deg)) translateX(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .firework-core {
+    animation: firework-core-pop 1.15s ease-out var(--burst-delay, 0s) 2 forwards;
+  }
+
+  .firework-spark {
+    animation: firework-spark-burst 1.15s cubic-bezier(0.16, 0.88, 0.32, 1) var(--burst-delay, 0s) 2 forwards;
+  }
+}
+
+@keyframes firework-core-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes firework-spark-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle, 0deg)) translateX(2px) scaleX(0.3);
+  }
+  18% {
+    opacity: 1;
+    transform: rotate(var(--angle, 0deg)) translateX(calc(var(--dist, 56px) * 0.45)) scaleX(1.25);
+  }
+  75% {
+    opacity: 0.9;
+    transform: rotate(var(--angle, 0deg)) translateX(var(--dist, 56px)) scaleX(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle, 0deg)) translateX(calc(var(--dist, 56px) + 14px)) scaleX(0.35);
+  }
 }
 
 .trophy {
@@ -1951,6 +2121,8 @@ button:disabled {
 }
 
 .podium-card.place-1 {
+  position: relative;
+  overflow: hidden;
   border-color: #ffd166;
   background: linear-gradient(90deg, rgba(255, 209, 102, 0.2) 0%, rgba(255, 94, 126, 0.14) 100%);
 }

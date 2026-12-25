@@ -36,6 +36,7 @@ import {
   setSoundMuted,
   unlockAudio
 } from './sound';
+import { FireworksCelebration, RoundPapersCelebration } from './CelebrationEffects';
 
 type Player = {
   id: string;
@@ -1782,9 +1783,12 @@ export default function App() {
           )}
 
           {room.status === 'finished' && (
-            <div className="winner">
-              <div className="trophy-badge" aria-hidden="true">
-                <HandIcon size={30} />
+            <div key={`round-win-${room.roundNumber}`} className="winner round-celebration">
+              <div className="trophy-celebration-wrap">
+                <RoundPapersCelebration />
+                <div className="trophy-badge" aria-hidden="true">
+                  <TrophyIcon size={30} />
+                </div>
               </div>
               <div className="eyebrow">
                 ROUND {room.roundNumber} COMPLETE · {room.passCount} PASSES
@@ -1880,6 +1884,7 @@ export default function App() {
 
           {room.status === 'session_ended' && (
             <div className="winner final-podium">
+              <FireworksCelebration />
               <div className="trophy-badge champion" aria-hidden="true">
                 <TrophyIcon size={32} />
               </div>
@@ -1904,6 +1909,7 @@ export default function App() {
               <div className="podium-list">
                 {room.sessionStandings.map((s) => (
                   <div key={s.id} className={`podium-card place-${s.rank}`}>
+                    {s.rank === 1 && <FireworksCelebration />}
                     <div className="podium-left">
                       <span className="podium-medal">
                         <MedalIcon rank={s.rank} size={24} />
