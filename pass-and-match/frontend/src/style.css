@@ -2288,6 +2288,189 @@ footer {
   }
 }
 
+/* Final overall champion standalone showcase & full-page crackers (winner-only) */
+.full-page-crackers {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.page-cracker-burst {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  transform: translate(-50%, -50%) scale(var(--burst-scale, 1));
+}
+
+.page-cracker-ring {
+  position: absolute;
+  left: -42px;
+  top: -42px;
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  border: 2.5px solid var(--burst-color, #ffd166);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.page-cracker-ring.ring-outer {
+  left: -56px;
+  top: -56px;
+  width: 112px;
+  height: 112px;
+  border-width: 1.5px;
+}
+
+.page-cracker-core {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #ffffff 0%, var(--burst-color, #ffd166) 62%, transparent 100%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.page-cracker-spark {
+  position: absolute;
+  left: -2.5px;
+  top: -20px;
+  width: 5px;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(to top, transparent 0%, var(--burst-color, #ffd166) 60%, #ffffff 100%);
+  box-shadow: 0 0 12px var(--burst-color, #ffd166);
+  transform-origin: center bottom;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.champion-trophy-showcase {
+  position: relative;
+  max-width: 520px;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 209, 102, 0.22) 0%, rgba(255, 123, 84, 0.08) 48%, rgba(24, 15, 56, 0.94) 100%),
+    linear-gradient(155deg, rgba(48, 28, 96, 0.95) 0%, rgba(22, 14, 52, 0.98) 100%);
+  border: 2px solid rgba(255, 209, 102, 0.72);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.55),
+    0 0 54px rgba(255, 209, 102, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.champion-pill {
+  background: rgba(255, 209, 102, 0.16);
+  border: 1px solid rgba(255, 209, 102, 0.55);
+  color: #ffd166;
+}
+
+.champion-pedestal {
+  width: 196px;
+  height: 170px;
+}
+
+.champion-halo {
+  position: absolute;
+  width: 184px;
+  height: 184px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 209, 102, 0.58) 0%,
+    rgba(255, 123, 84, 0.24) 48%,
+    rgba(255, 94, 126, 0) 74%
+  );
+}
+
+.champion-ring-orbit {
+  position: absolute;
+  width: 158px;
+  height: 158px;
+  border-radius: 999px;
+  border: 2px dashed rgba(255, 209, 102, 0.55);
+}
+
+.champion-trophy-emblem {
+  position: relative;
+  z-index: 2;
+  width: 128px;
+  height: 128px;
+  background: linear-gradient(145deg, #ffe28a 0%, #f59e0b 52%, #ff7b54 100%);
+  color: #1c102e;
+  border: 3px solid rgba(255, 250, 240, 0.85);
+  box-shadow:
+    0 18px 46px rgba(255, 209, 102, 0.55),
+    0 0 0 8px rgba(255, 209, 102, 0.16);
+}
+
+.replay-crackers-btn {
+  border-color: rgba(255, 209, 102, 0.55);
+  color: #ffd166;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .champion-trophy-emblem {
+    animation: trophyPop 0.72s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  }
+
+  .champion-halo {
+    animation: auraPulse 2.1s ease-in-out 2 both;
+  }
+
+  .champion-ring-orbit {
+    animation: orbitSpin 4.2s linear 1 both;
+  }
+
+  .page-cracker-ring {
+    animation: pageCrackerRing 1.3s ease-out var(--burst-delay, 0s) 1 both;
+  }
+
+  .page-cracker-ring.ring-outer {
+    animation: pageCrackerRing 1.45s ease-out calc(var(--burst-delay, 0s) + 0.08s) 1 both;
+  }
+
+  .page-cracker-core {
+    animation: crackerCore 1.05s ease-out var(--burst-delay, 0s) 1 both;
+  }
+
+  .page-cracker-spark {
+    animation: crackerSpark 1.35s cubic-bezier(0.14, 0.88, 0.32, 1) var(--burst-delay, 0s) 1 both;
+  }
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg) scale(0.92);
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  to {
+    transform: rotate(180deg) scale(1);
+    opacity: 0.7;
+  }
+}
+
+@keyframes pageCrackerRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  20% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.25);
+  }
+}
+
 @media (max-width: 540px) {
   .shell {
     padding: 20px 14px;

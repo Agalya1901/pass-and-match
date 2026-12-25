@@ -243,6 +243,7 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [inviteStatus, setInviteStatus] = useState('');
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
+  const [crackerReplayKey, setCrackerReplayKey] = useState(0);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
   const [incomingInvites, setIncomingInvites] = useState<IncomingInvite[]>([]);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -1898,28 +1899,41 @@ export default function App() {
           })()}
 
           {room.status === 'session_ended' && (() => {
-            const isSessionChampion = room.sessionStandings.some(
-              (s) => s.id === playerId && s.rank === 1
-            );
+            const mySessionStanding = room.sessionStandings.find((s) => s.id === playerId);
+            const isSessionChampion = mySessionStanding?.rank === 1;
+            const replayCrackers = () => {
+              setCrackerReplayKey((k) => k + 1);
+              playCrackersBurst();
+            };
             return (
               <div className="winner final-podium">
+                {isSessionChampion && <FullPageCrackers replayKey={crackerReplayKey} />}
+
                 {isSessionChampion ? (
-                  <TrophyCelebration variant="crackers" />
+                  <ChampionTrophyShowcase
+                    winnerName={mySessionStanding?.name || room.sessionStandings[0]?.name || 'Champion'}
+                    totalPoints={mySessionStanding?.totalPoints ?? 0}
+                    wins={mySessionStanding?.wins ?? 0}
+                    onReplay={replayCrackers}
+                  />
                 ) : (
                   <div className="trophy-badge champion" aria-hidden="true">
                     <TrophyIcon size={32} />
                   </div>
                 )}
-              <div className="eyebrow">
-                FINAL SCORE SHEET · {room.roundsHistory.length}{' '}
-                {room.roundsHistory.length === 1 ? 'ROUND' : 'ROUNDS'} PLAYED
-              </div>
-              <h2>
-                {room.sessionStandings[0]?.name
-                  ? `${room.sessionStandings[0].name} is 1st Overall!`
-                  : 'Final Standings'}
-              </h2>
-              <p>Marks tallied under each player&apos;s name across all rounds.</p>
+
+                <div className="eyebrow">
+                  FINAL SCORE SHEET · {room.roundsHistory.length}{' '}
+                  {room.roundsHistory.length === 1 ? 'ROUND' : 'ROUNDS'} PLAYED
+                </div>
+                {!isSessionChampion && (
+                  <h2>
+                    {room.sessionStandings[0]?.name
+                      ? `${room.sessionStandings[0].name} is 1st Overall!`
+                      : 'Final Standings'}
+                  </h2>
+                )}
+                <p>Marks tallied under each player&apos;s name across all rounds.</p>
 
               <ScoreSheet
                 players={room.players}
@@ -2134,27 +2148,105 @@ const FLYING_PAPERS = [
   { tx: '140px', ty: '-82px', rot: '-190deg', tilt: '-18deg', delay: '0.86s', dur: '2.1s', tone: 'cream', shape: 'ribbon' }
 ] as const;
 
-const CRACKER_BURSTS = [
-  { bx: '-118px', by: '-44px', delay: '0.05s', color: '#ffd166', scale: 1 },
-  { bx: '116px', by: '-48px', delay: '0.32s', color: '#ff6b6b', scale: 1.05 },
-  { bx: '0px', by: '-68px', delay: '0.58s', color: '#5eead4', scale: 1.15 },
-  { bx: '-142px', by: '10px', delay: '0.92s', color: '#c084fc', scale: 0.92 },
-  { bx: '140px', by: '12px', delay: '1.18s', color: '#38bdf8', scale: 0.95 },
-  { bx: '-62px', by: '-56px', delay: '1.48s', color: '#fb923c', scale: 1 },
-  { bx: '68px', by: '-54px', delay: '1.74s', color: '#ffd166', scale: 1.08 }
+const FULL_PAGE_CRACKERS = [
+  { left: '12%', top: '16%', delay: '0.04s', color: '#ffd166', scale: 1.25 },
+  { left: '86%', top: '18%', delay: '0.22s', color: '#ff5e7e', scale: 1.2 },
+  { left: '50%', top: '14%', delay: '0.42s', color: '#5eead4', scale: 1.38 },
+  { left: '22%', top: '42%', delay: '0.68s', color: '#c084fc', scale: 1.15 },
+  { left: '78%', top: '44%', delay: '0.9s', color: '#38bdf8', scale: 1.2 },
+  { left: '14%', top: '74%', delay: '1.15s', color: '#fb923c', scale: 1.1 },
+  { left: '86%', top: '72%', delay: '1.36s', color: '#a3e635', scale: 1.15 },
+  { left: '34%', top: '24%', delay: '1.62s', color: '#ffd166', scale: 1.3 },
+  { left: '66%', top: '26%', delay: '1.86s', color: '#ff5e7e', scale: 1.28 },
+  { left: '50%', top: '52%', delay: '2.12s', color: '#5eead4', scale: 1.35 },
+  { left: '18%', top: '28%', delay: '2.38s', color: '#38bdf8', scale: 1.12 },
+  { left: '82%', top: '30%', delay: '2.62s', color: '#c084fc', scale: 1.18 },
+  { left: '36%', top: '78%', delay: '2.86s', color: '#ffd166', scale: 1.1 },
+  { left: '65%', top: '78%', delay: '3.08s', color: '#fb923c', scale: 1.15 }
 ] as const;
 
-const CRACKER_SPARK_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+const FULL_CRACKER_ANGLES = [
+  0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 180, 202.5, 225, 247.5, 270, 292.5, 315, 337.5
+];
 
-function TrophyCelebration({ variant }: { variant: 'papers' | 'crackers' }) {
+function FullPageCrackers({ replayKey }: { replayKey: number }) {
   return (
-    <div
-      className={`trophy-stage ${
-        variant === 'crackers' ? 'trophy-stage-crackers' : 'trophy-stage-papers'
-      }`}
-      aria-hidden="true"
-    >
-      <div className={`trophy-aura ${variant === 'crackers' ? 'is-champion' : ''}`} />
+    <div key={replayKey} className="full-page-crackers" aria-hidden="true">
+      {FULL_PAGE_CRACKERS.map((burst, bIdx) => {
+        const burstStyle: Record<string, string | number> = {
+          left: burst.left,
+          top: burst.top,
+          '--burst-delay': burst.delay,
+          '--burst-color': burst.color,
+          '--burst-scale': burst.scale
+        };
+        return (
+          <span key={bIdx} className="page-cracker-burst" style={burstStyle}>
+            <span className="page-cracker-ring" />
+            <span className="page-cracker-ring ring-outer" />
+            <span className="page-cracker-core" />
+            {FULL_CRACKER_ANGLES.map((deg, sIdx) => {
+              const sparkStyle: Record<string, string | number> = {
+                '--angle': `${deg}deg`,
+                '--dist': `${sIdx % 2 === 0 ? 108 : 74}px`
+              };
+              return <span key={sIdx} className="page-cracker-spark" style={sparkStyle} />;
+            })}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function ChampionTrophyShowcase({
+  winnerName,
+  totalPoints,
+  wins,
+  onReplay
+}: {
+  winnerName: string;
+  totalPoints: number;
+  wins: number;
+  onReplay: () => void;
+}) {
+  return (
+    <div className="champion-trophy-showcase mx-auto mb-6 flex flex-col items-center rounded-3xl px-6 py-8 text-center">
+      <div className="champion-pill mb-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-extrabold tracking-widest uppercase">
+        <CrownIcon size={15} />
+        <span>1st Overall Champion</span>
+      </div>
+
+      <div className="champion-pedestal relative my-2 grid place-items-center" aria-hidden="true">
+        <div className="champion-halo" />
+        <div className="champion-ring-orbit" />
+        <div className="champion-trophy-emblem grid place-items-center rounded-[36px]">
+          <TrophyIcon size={66} />
+        </div>
+      </div>
+
+      <h2 className="mt-4 mb-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
+        {winnerName} (You) Won!
+      </h2>
+      <p className="mb-4 text-sm font-semibold text-amber-100/90">
+        {totalPoints} Total Points · {wins} JET {wins === 1 ? 'Win' : 'Wins'}
+      </p>
+
+      <button
+        type="button"
+        className="tiny secondary replay-crackers-btn"
+        onClick={onReplay}
+      >
+        Burst Crackers Again
+      </button>
+    </div>
+  );
+}
+
+function TrophyCelebration({ variant }: { variant: 'papers' }) {
+  return (
+    <div className="trophy-stage trophy-stage-papers" aria-hidden="true">
+      <div className="trophy-aura" />
 
       {variant === 'papers' && (
         <div className="flying-papers-layer">
@@ -2178,35 +2270,8 @@ function TrophyCelebration({ variant }: { variant: 'papers' | 'crackers' }) {
         </div>
       )}
 
-      {variant === 'crackers' && (
-        <div className="crackers-layer">
-          {CRACKER_BURSTS.map((burst, bIdx) => {
-            const burstStyle: Record<string, string | number> = {
-              '--bx': burst.bx,
-              '--by': burst.by,
-              '--burst-delay': burst.delay,
-              '--burst-color': burst.color,
-              '--burst-scale': burst.scale
-            };
-            return (
-              <span key={bIdx} className="cracker-burst" style={burstStyle}>
-                <span className="cracker-ring" />
-                <span className="cracker-core" />
-                {CRACKER_SPARK_ANGLES.map((deg, sIdx) => {
-                  const sparkStyle: Record<string, string | number> = {
-                    '--angle': `${deg}deg`,
-                    '--dist': `${sIdx % 2 === 0 ? 58 : 42}px`
-                  };
-                  return <span key={sIdx} className="cracker-spark" style={sparkStyle} />;
-                })}
-              </span>
-            );
-          })}
-        </div>
-      )}
-
       <div className="trophy-badge champion winner-trophy-badge">
-        <TrophyIcon size={variant === 'crackers' ? 38 : 34} />
+        <TrophyIcon size={34} />
       </div>
     </div>
   );
