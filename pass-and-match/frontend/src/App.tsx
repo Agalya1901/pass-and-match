@@ -25,8 +25,10 @@ import {
   playCardSelect,
   playChampionFanfare,
   playChitOpen,
+  playCrackersBurst,
   playHandSlap,
   playJetCall,
+  playPaperFlutter,
   playPaperPass,
   playPaperReceive,
   playRoundWin,
@@ -36,7 +38,6 @@ import {
   setSoundMuted,
   unlockAudio
 } from './sound';
-import { FireworksCelebration, RoundPapersCelebration } from './CelebrationEffects';
 
 type Player = {
   id: string;
@@ -466,8 +467,14 @@ export default function App() {
         playJetCall();
       } else if (room.status === 'finished') {
         playRoundWin();
+        if (room.winner?.id === playerId) {
+          playPaperFlutter();
+        }
       } else if (room.status === 'session_ended') {
         playChampionFanfare();
+        if (room.sessionStandings.some((s) => s.id === playerId && s.rank === 1)) {
+          playCrackersBurst();
+        }
       } else if (room.status === 'playing' && prevStatus === 'shuffling') {
         playPaperReceive(room.currentTurn === playerId);
       }
@@ -856,21 +863,21 @@ export default function App() {
   );
 
   return (
-    <main className="shell">
-      <header>
-        <div className="brand-wrap">
-          <div className="logo" aria-hidden="true">
+    <main className="shell mx-auto max-w-[800px] px-3.5 py-5 sm:px-6 sm:py-7">
+      <header className="mb-7 flex items-center justify-between gap-3.5">
+        <div className="brand-wrap flex items-center gap-3.5">
+          <div className="logo flex shrink-0 items-center justify-center rounded-2xl" aria-hidden="true">
             <BrandLogo size={36} />
           </div>
           <div>
-            <div className="brand">PASS &amp; MATCH</div>
-            <div className="tagline">PASS · JET · WIN</div>
+            <div className="brand font-bold tracking-[2px]">PASS &amp; MATCH</div>
+            <div className="tagline text-[11px] font-semibold tracking-widest">PASS · JET · WIN</div>
           </div>
         </div>
-        <div className="header-controls">
+        <div className="header-controls flex items-center gap-2.5">
           <button
             type="button"
-            className={`sound-toggle ${soundMuted ? 'muted' : ''}`}
+            className={`sound-toggle inline-flex items-center gap-1.5 rounded-full transition-transform active:scale-95 ${soundMuted ? 'muted' : ''}`}
             onClick={toggleSound}
             aria-pressed={!soundMuted}
             aria-label={soundMuted ? 'Unmute game sounds' : 'Mute game sounds'}
@@ -878,7 +885,7 @@ export default function App() {
             {soundMuted ? <SoundOffIcon size={15} /> : <SoundOnIcon size={15} />}
             <span>{soundMuted ? 'Muted' : 'Sound'}</span>
           </button>
-          <div className={`conn-pill ${connected ? 'online' : 'offline'}`} aria-live="polite">
+          <div className={`conn-pill inline-flex items-center gap-2 rounded-full ${connected ? 'online' : 'offline'}`} aria-live="polite">
             <span className="dot" aria-hidden="true" />
             {connected ? 'Live' : 'Reconnecting…'}
           </div>
@@ -886,7 +893,7 @@ export default function App() {
       </header>
 
       {!room ? (
-        <section className="panel hero">
+        <section className="panel hero rounded-3xl backdrop-blur-md">
           <div className="eyebrow">THE PARTY GAME</div>
           <h1>
             Pass the chits.
@@ -1782,18 +1789,25 @@ export default function App() {
             </div>
           )}
 
-          {room.status === 'finished' && (
-            <div key={`round-win-${room.roundNumber}`} className="winner round-celebration">
-              <div className="trophy-celebration-wrap">
-                <RoundPapersCelebration />
-                <div className="trophy-badge" aria-hidden="true">
-                  <TrophyIcon size={30} />
+          {room.status === 'finished' && (() => {
+            const isRoundWinner = room.winner?.id === playerId;
+            return (
+              <div className="winner">
+                {isRoundWinner ? (
+                  <TrophyCelebration variant="papers" />
+                ) : (
+                  <div className="trophy-badge" aria-hidden="true">
+                    <HandIcon size={30} />
+                  </div>
+                )}
+                <div className="eyebrow">
+                  ROUND {room.roundNumber} COMPLETE · {room.passCount} PASSES
                 </div>
-              </div>
-              <div className="eyebrow">
-                ROUND {room.roundNumber} COMPLETE · {room.passCount} PASSES
-              </div>
-              <h2>{room.winner?.name} called JET first!</h2>
+                <h2>
+                  {isRoundWinner
+                    ? `You won Round ${room.roundNumber}!`
+                    : `${room.winner?.name} called JET first!`}
+                </h2>
               <p>
                 Matched {targetMatch} <b>{room.winner?.word}</b> papers. Hand-stack results &amp; marks:
               </p>
@@ -1880,14 +1894,22 @@ export default function App() {
                 )}
               </div>
             </div>
-          )}
+            );
+          })()}
 
-          {room.status === 'session_ended' && (
-            <div className="winner final-podium">
-              <FireworksCelebration />
-              <div className="trophy-badge champion" aria-hidden="true">
-                <TrophyIcon size={32} />
-              </div>
+          {room.status === 'session_ended' && (() => {
+            const isSessionChampion = room.sessionStandings.some(
+              (s) => s.id === playerId && s.rank === 1
+            );
+            return (
+              <div className="winner final-podium">
+                {isSessionChampion ? (
+                  <TrophyCelebration variant="crackers" />
+                ) : (
+                  <div className="trophy-badge champion" aria-hidden="true">
+                    <TrophyIcon size={32} />
+                  </div>
+                )}
               <div className="eyebrow">
                 FINAL SCORE SHEET · {room.roundsHistory.length}{' '}
                 {room.roundsHistory.length === 1 ? 'ROUND' : 'ROUNDS'} PLAYED
@@ -1909,7 +1931,6 @@ export default function App() {
               <div className="podium-list">
                 {room.sessionStandings.map((s) => (
                   <div key={s.id} className={`podium-card place-${s.rank}`}>
-                    {s.rank === 1 && <FireworksCelebration />}
                     <div className="podium-left">
                       <span className="podium-medal">
                         <MedalIcon rank={s.rank} size={24} />
@@ -1941,7 +1962,8 @@ export default function App() {
                 )}
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {room.status === 'paused' && (
             <div className="paused-box">
@@ -1977,7 +1999,9 @@ export default function App() {
         </section>
       )}
 
-      <footer>Made for good friends &amp; great game nights.</footer>
+      <footer className="my-6 text-center text-xs text-slate-400">
+        Made for good friends &amp; great game nights.
+      </footer>
     </main>
   );
 }
@@ -2080,6 +2104,109 @@ function ScoreSheet({
             </tbody>
           </table>
         </div>
+      </div>
+    </div>
+  );
+}
+
+const FLYING_PAPERS = [
+  { tx: '-136px', ty: '-110px', rot: '-210deg', tilt: '-24deg', delay: '0s', dur: '1.9s', tone: 'cream', shape: 'chit' },
+  { tx: '-104px', ty: '-138px', rot: '185deg', tilt: '30deg', delay: '0.08s', dur: '2.1s', tone: 'gold', shape: 'ribbon' },
+  { tx: '-74px', ty: '-122px', rot: '-260deg', tilt: '-18deg', delay: '0.04s', dur: '1.85s', tone: 'coral', shape: 'chit' },
+  { tx: '-44px', ty: '-148px', rot: '240deg', tilt: '26deg', delay: '0.14s', dur: '2.2s', tone: 'mint', shape: 'chit' },
+  { tx: '-16px', ty: '-132px', rot: '-175deg', tilt: '-32deg', delay: '0.02s', dur: '2.05s', tone: 'violet', shape: 'ribbon' },
+  { tx: '18px', ty: '-146px', rot: '220deg', tilt: '20deg', delay: '0.1s', dur: '1.95s', tone: 'cream', shape: 'chit' },
+  { tx: '50px', ty: '-128px', rot: '-245deg', tilt: '-28deg', delay: '0.06s', dur: '2.15s', tone: 'gold', shape: 'chit' },
+  { tx: '84px', ty: '-136px', rot: '275deg', tilt: '34deg', delay: '0.16s', dur: '1.9s', tone: 'coral', shape: 'ribbon' },
+  { tx: '118px', ty: '-114px', rot: '-195deg', tilt: '-22deg', delay: '0.05s', dur: '2.1s', tone: 'mint', shape: 'chit' },
+  { tx: '146px', ty: '-92px', rot: '250deg', tilt: '18deg', delay: '0.12s', dur: '2.0s', tone: 'cream', shape: 'chit' },
+  { tx: '-152px', ty: '-68px', rot: '295deg', tilt: '-35deg', delay: '0.24s', dur: '2.15s', tone: 'gold', shape: 'ribbon' },
+  { tx: '154px', ty: '-58px', rot: '-310deg', tilt: '28deg', delay: '0.26s', dur: '2.2s', tone: 'violet', shape: 'chit' },
+  { tx: '-122px', ty: '-118px', rot: '215deg', tilt: '24deg', delay: '0.52s', dur: '2.05s', tone: 'coral', shape: 'chit' },
+  { tx: '-88px', ty: '-142px', rot: '-230deg', tilt: '-26deg', delay: '0.6s', dur: '2.25s', tone: 'cream', shape: 'chit' },
+  { tx: '-54px', ty: '-126px', rot: '195deg', tilt: '32deg', delay: '0.46s', dur: '1.95s', tone: 'gold', shape: 'chit' },
+  { tx: '-20px', ty: '-150px', rot: '-270deg', tilt: '-20deg', delay: '0.68s', dur: '2.1s', tone: 'mint', shape: 'ribbon' },
+  { tx: '24px', ty: '-134px', rot: '260deg', tilt: '22deg', delay: '0.55s', dur: '2.0s', tone: 'violet', shape: 'chit' },
+  { tx: '62px', ty: '-146px', rot: '-215deg', tilt: '-30deg', delay: '0.64s', dur: '2.2s', tone: 'cream', shape: 'ribbon' },
+  { tx: '98px', ty: '-120px', rot: '235deg', tilt: '26deg', delay: '0.48s', dur: '1.9s', tone: 'gold', shape: 'chit' },
+  { tx: '132px', ty: '-104px', rot: '-255deg', tilt: '-24deg', delay: '0.72s', dur: '2.15s', tone: 'coral', shape: 'chit' },
+  { tx: '-140px', ty: '-88px', rot: '185deg', tilt: '16deg', delay: '0.82s', dur: '2.05s', tone: 'mint', shape: 'chit' },
+  { tx: '140px', ty: '-82px', rot: '-190deg', tilt: '-18deg', delay: '0.86s', dur: '2.1s', tone: 'cream', shape: 'ribbon' }
+] as const;
+
+const CRACKER_BURSTS = [
+  { bx: '-118px', by: '-44px', delay: '0.05s', color: '#ffd166', scale: 1 },
+  { bx: '116px', by: '-48px', delay: '0.32s', color: '#ff6b6b', scale: 1.05 },
+  { bx: '0px', by: '-68px', delay: '0.58s', color: '#5eead4', scale: 1.15 },
+  { bx: '-142px', by: '10px', delay: '0.92s', color: '#c084fc', scale: 0.92 },
+  { bx: '140px', by: '12px', delay: '1.18s', color: '#38bdf8', scale: 0.95 },
+  { bx: '-62px', by: '-56px', delay: '1.48s', color: '#fb923c', scale: 1 },
+  { bx: '68px', by: '-54px', delay: '1.74s', color: '#ffd166', scale: 1.08 }
+] as const;
+
+const CRACKER_SPARK_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+
+function TrophyCelebration({ variant }: { variant: 'papers' | 'crackers' }) {
+  return (
+    <div
+      className={`trophy-stage ${
+        variant === 'crackers' ? 'trophy-stage-crackers' : 'trophy-stage-papers'
+      }`}
+      aria-hidden="true"
+    >
+      <div className={`trophy-aura ${variant === 'crackers' ? 'is-champion' : ''}`} />
+
+      {variant === 'papers' && (
+        <div className="flying-papers-layer">
+          {FLYING_PAPERS.map((p, idx) => {
+            const style: Record<string, string | number> = {
+              '--tx': p.tx,
+              '--ty': p.ty,
+              '--rot': p.rot,
+              '--tilt': p.tilt,
+              '--delay': p.delay,
+              '--dur': p.dur
+            };
+            return (
+              <span
+                key={idx}
+                className={`flying-paper tone-${p.tone} shape-${p.shape}`}
+                style={style}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {variant === 'crackers' && (
+        <div className="crackers-layer">
+          {CRACKER_BURSTS.map((burst, bIdx) => {
+            const burstStyle: Record<string, string | number> = {
+              '--bx': burst.bx,
+              '--by': burst.by,
+              '--burst-delay': burst.delay,
+              '--burst-color': burst.color,
+              '--burst-scale': burst.scale
+            };
+            return (
+              <span key={bIdx} className="cracker-burst" style={burstStyle}>
+                <span className="cracker-ring" />
+                <span className="cracker-core" />
+                {CRACKER_SPARK_ANGLES.map((deg, sIdx) => {
+                  const sparkStyle: Record<string, string | number> = {
+                    '--angle': `${deg}deg`,
+                    '--dist': `${sIdx % 2 === 0 ? 58 : 42}px`
+                  };
+                  return <span key={sIdx} className="cracker-spark" style={sparkStyle} />;
+                })}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="trophy-badge champion winner-trophy-badge">
+        <TrophyIcon size={variant === 'crackers' ? 38 : 34} />
       </div>
     </div>
   );

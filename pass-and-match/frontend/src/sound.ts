@@ -232,6 +232,21 @@ export function playRoundWin(): void {
   });
 }
 
+/** Crisp paper-flutter burst for the round winner's trophy papers */
+export function playPaperFlutter(): void {
+  const delays = [0.04, 0.18, 0.34, 0.52];
+  delays.forEach((delay, idx) => {
+    playFilteredNoise({
+      duration: 0.18,
+      startFreq: 1600 + idx * 240,
+      endFreq: 900,
+      q: 1.6,
+      gain: 0.15,
+      delay
+    });
+  });
+}
+
 /** Full victory fanfare when final standings are calculated */
 export function playChampionFanfare(): void {
   const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
@@ -242,6 +257,30 @@ export function playChampionFanfare(): void {
       type: 'triangle',
       gain: 0.13,
       delay: i * 0.09
+    });
+  });
+}
+
+/** Soft firework/cracker pops and sparkle crackles for the final overall winner */
+export function playCrackersBurst(): void {
+  const pops = [0.12, 0.48, 0.88, 1.32];
+  pops.forEach((delay, idx) => {
+    playTone({
+      freq: 220 + idx * 35,
+      endFreq: 68,
+      duration: 0.14,
+      type: 'triangle',
+      gain: 0.16,
+      delay
+    });
+    playFilteredNoise({
+      duration: 0.26,
+      startFreq: 3400,
+      endFreq: 1100,
+      q: 1.2,
+      gain: 0.14,
+      type: 'highpass',
+      delay: delay + 0.03
     });
   });
 }
