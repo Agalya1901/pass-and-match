@@ -94,6 +94,19 @@ function getTurnDurationSeconds(room) {
   return active?.isBot ? 10 : 15;
 }
 
+function getRoundShuffler(room) {
+  if (!room || !Array.isArray(room.players) || room.players.length === 0) return null;
+  const roundNum = Math.max(1, Number(room.roundNumber) || 1);
+  return room.players[(roundNum - 1) % room.players.length] ?? room.players[0];
+}
+
+function canControlRoundLobby(room, socketId) {
+  if (!room) return false;
+  if (room.isQuickGame) return room.hostId === socketId;
+  const shuffler = getRoundShuffler(room);
+  return shuffler ? shuffler.id === socketId : room.hostId === socketId;
+}
+
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const clean = (s, maxGraphemes = 32) => {
@@ -312,9 +325,12 @@ function roomForPlayer(room, viewerId) {
   const currentRoundRecord =
     room.status === 'finished' ? room.roundsHistory[room.roundsHistory.length - 1] ?? null : null;
 
+  const shuffler = getRoundShuffler(room);
+
   return {
     code: room.code,
     hostId: room.hostId,
+    shufflerId: shuffler?.id ?? null,
     status: room.status,
     category: room.category,
     lobbyCategory: room.lobbyCategory || 'Movies',
@@ -421,8 +437,9 @@ function updateTurnDeadline(room) {
 }
 
 function beginPlayingState(room) {
+  const shuffler = getRoundShuffler(room);
   room.status = 'playing';
-  room.currentTurn = room.players[0]?.id ?? null;
+  room.currentTurn = shuffler?.id ?? room.players[0]?.id ?? null;
   updateTurnDeadline(room);
   emitRoom(room);
   scheduleBotActions(room);
@@ -768,8 +785,8 @@ io.on('connection', (socket) => {
   });
 
   socket.on('lobby:config', ({ category, wordMode, customCategoryName, matchSize, botCount } = {}) => {
-    const room = [...rooms.values()].find((r) => r.hostId === socket.id);
-    if (!room || room.status !== 'lobby') return;
+    const room = findRoomByPlayer(socket.id);
+    if (!room || room.status !== 'lobby' || !canControlRoundLobby(room, socket.id)) return;
 
     if (room.isQuickGame && botCount !== undefined) {
       const resolvedBotCount = normalizeBotCount(botCount);
@@ -831,8 +848,12 @@ io.on('connection', (socket) => {
   });
 
   socket.on('game:start', ({ category, customWords, customCategoryName, useCustomWords, wordMode, pointsScheme, wordLang, matchSize } = {}) => {
-    const room = [...rooms.values()].find((r) => r.hostId === socket.id);
-    if (!room) return sendError(socket, 'You are not the host of a room.');
+    const room = findRoomByPlayer(socket.id);
+    if (!room) return sendError(socket, 'Join a room first.');
+    if (!canControlRoundLobby(room, socket.id)) {
+      const shufflerName = getRoundShuffler(room)?.name || 'the round shuffler';
+      return sendError(socket, `It is ${shufflerName}'s turn to shuffle & deal Round ${room.roundNumber}.`);
+    }
     if (room.status !== 'lobby') return sendError(socket, 'This round has already started.');
     if (room.players.length < 2) return sendError(socket, 'At least 2 players are needed to start.');
 

@@ -110,6 +110,7 @@ const EN = {
   papersUnit: 'papers',
   wordReady: 'WORD READY',
   typing: 'TYPING…',
+  shufflerBadge: 'SHUFFLER',
   turnBadge: 'TURN',
   nextBadge: 'NEXT',
   inviteFriends: 'Invite Friends',
@@ -158,10 +159,20 @@ const EN = {
   guestEnterOneWord: (cat: string, isCustom: boolean) =>
     `Enter your 1 secret ${isCustom ? 'word' : `${cat} word`} (English / தமிழ்)`,
   guestTypeWordPlaceholder: (cat: string) => `Type 1 ${cat} word`,
-  waitingForHostRound: (host: string, r: number) =>
-    `Waiting for ${host} to set up Round ${r}…`,
+  waitingForHostRound: (shuffler: string, r: number) =>
+    `Waiting for ${shuffler} to shuffle & start Round ${r}…`,
+  roundShufflerBanner: (r: number, name: string, isMe: boolean) =>
+    isMe
+      ? `Round ${r}: Your turn to shuffle & deal the chits!`
+      : `Round ${r} Shuffler: ${name} (shuffles & passes 1st)`,
+  nextShufflerNote: (nextR: number, name: string, isMe: boolean) =>
+    isMe
+      ? `Next (Round ${nextR}): You will shuffle & deal.`
+      : `Next shuffler (Round ${nextR}): ${name}`,
   shufflingEyebrow: (r: number) => `SHUFFLING CHITS · ROUND ${r}`,
   shufflingTitle: (total: number) => `Shaking all ${total} papers in hand…`,
+  shufflingTitleFor: (name: string, isMe: boolean, total: number) =>
+    isMe ? `You are shaking all ${total} papers in hand…` : `${name} is shaking all ${total} papers in hand…`,
   shufflingSub: (players: number, cards: number) =>
     `Mixing ${players} unique words × ${cards} copies and dealing ${cards} papers to each player…`,
   matchingBannerTitle: (count: number, word: string | null) =>
@@ -314,6 +325,7 @@ const TA: typeof EN = {
   papersUnit: 'சீட்டுகள்',
   wordReady: 'சொல் தயார்',
   typing: 'எழுதுகிறார்…',
+  shufflerBadge: 'குலுக்குபவர்',
   turnBadge: 'முறை',
   nextBadge: 'அடுத்து',
   inviteFriends: 'நண்பர்களை அழையுங்க',
@@ -362,10 +374,22 @@ const TA: typeof EN = {
   guestEnterOneWord: (cat: string, isCustom: boolean) =>
     `உங்கள் 1 ரகசிய ${isCustom ? 'வார்த்தையை' : `${cat} வார்த்தையை`} எழுதுங்க (தமிழ் / English)`,
   guestTypeWordPlaceholder: (cat: string) => `1 ${cat} வார்த்தை எழுதுங்க`,
-  waitingForHostRound: (host: string, r: number) =>
-    `ரவுண்டு ${r}-ஐ ${host} தொடங்கக் காத்திருக்கிறது…`,
+  waitingForHostRound: (shuffler: string, r: number) =>
+    `ரவுண்டு ${r}-ஐ ${shuffler} குலுக்கித் தொடங்கக் காத்திருக்கிறது…`,
+  roundShufflerBanner: (r: number, name: string, isMe: boolean) =>
+    isMe
+      ? `ரவுண்டு ${r}: இந்த முறை நீங்களே சீட்டைக் குலுக்கிப் போடுவீர்கள்!`
+      : `ரவுண்டு ${r} குலுக்குபவர்: ${name} (இவரே முதலில் பாஸ் செய்வார்)`,
+  nextShufflerNote: (nextR: number, name: string, isMe: boolean) =>
+    isMe
+      ? `அடுத்த ரவுண்டு (ரவுண்டு ${nextR}): நீங்களே சீட்டைக் குலுக்கிப் போடுவீர்கள்.`
+      : `அடுத்த ரவுண்டு (${nextR}) குலுக்குபவர்: ${name}`,
   shufflingEyebrow: (r: number) => `சீட்டுகள் குலுக்கல் · ரவுண்டு ${r}`,
   shufflingTitle: (total: number) => `எல்லா ${total} சீட்டுகளையும் கையில் வைத்துக் குலுக்குகிறது…`,
+  shufflingTitleFor: (name: string, isMe: boolean, total: number) =>
+    isMe
+      ? `நீங்கள் எல்லா ${total} சீட்டுகளையும் கையில் வைத்துக் குலுக்குகிறீர்கள்…`
+      : `${name} எல்லா ${total} சீட்டுகளையும் கையில் வைத்துக் குலுக்குகிறார்…`,
   shufflingSub: (players: number, cards: number) =>
     `${players} வார்த்தைகள் × ${cards} படிகள் கலந்து, ஒவ்வொருவருக்கும் ${cards} சீட்டுகள் கொடுக்கப்படுகிறது…`,
   matchingBannerTitle: (count: number, word: string | null) =>

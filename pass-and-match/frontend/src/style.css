@@ -1210,6 +1210,35 @@ button:disabled {
   color: #0e1d18;
 }
 
+.badge.shuffler-pill {
+  background: linear-gradient(135deg, #ffd166 0%, #ff7b54 100%);
+  color: #1c102e;
+}
+
+.shuffler-turn-banner {
+  margin: 10px 0 16px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(24, 16, 58, 0.85);
+  border: 1.5px solid rgba(94, 234, 212, 0.4);
+  color: #a5f3fc;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.shuffler-turn-banner.is-me {
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.18) 0%, rgba(255, 123, 84, 0.18) 100%);
+  border-color: #ffd166;
+  color: #fff6db;
+}
+
+.next-shuffler-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5eead4;
+}
+
 .each-word-form {
   display: flex;
   gap: 10px;

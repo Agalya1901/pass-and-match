@@ -118,6 +118,7 @@ type SessionStanding = {
 type Room = {
   code: string;
   hostId: string;
+  shufflerId?: string | null;
   isQuickGame?: boolean;
   status: 'lobby' | 'shuffling' | 'playing' | 'jet_race' | 'finished' | 'paused' | 'session_ended';
   category: string | null;
@@ -264,6 +265,7 @@ export default function App() {
   const prevStatusRef = useRef<Room['status'] | null>(null);
   const prevStackLenRef = useRef(0);
   const prevSoundPassCountRef = useRef(0);
+  const lastSyncedRoundRef = useRef<number | null>(null);
 
   const toggleUiLang = () => {
     const next: UiLang = uiLang === 'en' ? 'ta' : 'en';
@@ -390,18 +392,55 @@ export default function App() {
 
   const myCards = room?.myCards ?? [];
   const isHost = room?.hostId === playerId;
+  const shufflerId =
+    room?.shufflerId ||
+    room?.players[(Math.max(1, room?.roundNumber ?? 1) - 1) % Math.max(1, room?.players.length ?? 1)]
+      ?.id ||
+    room?.hostId ||
+    '';
+  const shufflerPlayer = room?.players.find((p) => p.id === shufflerId);
+  const isShuffler = Boolean(room && shufflerId === playerId);
+  const canManageRound = Boolean(room?.isQuickGame ? isHost : isShuffler);
+  const nextShufflerPlayer =
+    room && room.players.length > 0
+      ? room.players[room.roundNumber % room.players.length]
+      : undefined;
   const myTurn = room?.status === 'playing' && room?.currentTurn === playerId;
   const activeWordMode: 'each' | 'write' | 'auto' = room?.isQuickGame
     ? wordEntryMode === 'auto'
       ? 'auto'
       : 'write'
-    : isHost
+    : canManageRound
       ? wordEntryMode
       : room?.wordMode ?? 'each';
-  const activeCategory = isHost ? category : room?.lobbyCategory || 'Movies';
-  const activeCustomTopic = isHost ? customTopic : room?.lobbyCustomTopic || '';
+  const activeCategory = canManageRound ? category : room?.lobbyCategory || 'Movies';
+  const activeCustomTopic = canManageRound ? customTopic : room?.lobbyCustomTopic || '';
   const isWriteMode = activeWordMode === 'write' || (activeCategory === 'Custom' && activeWordMode !== 'each');
   const submittedCount = room?.players.filter((p) => p.wordSubmitted).length ?? 0;
+
+  useEffect(() => {
+    if (!room) {
+      lastSyncedRoundRef.current = null;
+      return;
+    }
+    if (!canManageRound || lastSyncedRoundRef.current !== room.roundNumber) {
+      lastSyncedRoundRef.current = room.roundNumber;
+      setCategory(room.lobbyCategory || 'Movies');
+      setCustomTopic(room.lobbyCustomTopic || '');
+      setMatchSize(room.matchSize || 3);
+      if (!room.isQuickGame) {
+        setWordEntryMode(room.wordMode || 'each');
+      }
+    }
+  }, [
+    room?.roundNumber,
+    room?.lobbyCategory,
+    room?.lobbyCustomTopic,
+    room?.matchSize,
+    room?.wordMode,
+    room?.isQuickGame,
+    canManageRound
+  ]);
 
   useEffect(() => {
     if (!room) return;
@@ -737,7 +776,7 @@ export default function App() {
     matchSize?: number;
     botCount?: number;
   }) => {
-    if (!isHost || room?.status !== 'lobby') return;
+    if (!canManageRound || room?.status !== 'lobby') return;
     socket.emit('lobby:config', {
       category: patch.category ?? category,
       wordMode: patch.wordMode ?? wordEntryMode,
@@ -1134,6 +1173,8 @@ export default function App() {
             <div className="playerlist">
               {room.players.map((p, idx) => {
                 const isRoomHost = p.id === room.hostId;
+                const isRoundShuffler =
+                  (room.status === 'lobby' || room.status === 'shuffling') && p.id === shufflerId;
                 const isActive = room.status === 'playing' && room.currentTurn === p.id;
                 const isNext =
                   room.status === 'playing' && nextPlayer?.id === p.id && nextPlayer?.id !== room.currentTurn;
@@ -1157,6 +1198,9 @@ export default function App() {
                         {' '}
                         · {p.cardCount} {t.papersUnit}
                       </small>
+                    )}
+                    {isRoundShuffler && (
+                      <span className="badge shuffler-pill">{t.shufflerBadge}</span>
                     )}
                     {room.status === 'lobby' && !room.isQuickGame && activeWordMode === 'each' && (
                       <span className={`badge ${p.wordSubmitted ? 'ready-pill' : 'subtle'}`}>
@@ -1247,9 +1291,14 @@ export default function App() {
               )}
 
               <h2>{t.readyForRound(room.roundNumber)}</h2>
-              <p>{t.setupSub(room.players.length, isHost ? matchSize : targetMatch)}</p>
+              <p>{t.setupSub(room.players.length, canManageRound ? matchSize : targetMatch)}</p>
+              {shufflerPlayer && (
+                <div className={`shuffler-turn-banner ${isShuffler ? 'is-me' : ''}`}>
+                  {t.roundShufflerBanner(room.roundNumber, shufflerPlayer.name, isShuffler)}
+                </div>
+              )}
 
-              {isHost ? (
+              {canManageRound ? (
                 <>
                   {room.isQuickGame && (
                     <>
@@ -1530,7 +1579,7 @@ export default function App() {
                         : t.shuffleAndStart(room.roundNumber)}
                     </button>
 
-                    {room.roundsHistory.length > 0 && (
+                    {room.roundsHistory.length > 0 && isHost && (
                       <button type="button" className="secondary" onClick={finishSession}>
                         {t.enoughShowFinal}
                       </button>
@@ -1582,10 +1631,20 @@ export default function App() {
                         </p>
                       )}
                     </div>
-                  ) : (
-                    <p className="waiting">
-                      {t.waitingForHostRound(hostPlayer?.name || 'host', room.roundNumber)}
-                    </p>
+                  ) : null}
+
+                  <p className="waiting">
+                    {t.waitingForHostRound(
+                      shufflerPlayer?.name || hostPlayer?.name || 'host',
+                      room.roundNumber
+                    )}
+                  </p>
+                  {room.roundsHistory.length > 0 && isHost && (
+                    <div className="lobby-actions">
+                      <button type="button" className="secondary" onClick={finishSession}>
+                        {t.enoughShowFinal}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
@@ -1604,7 +1663,15 @@ export default function App() {
           {room.status === 'shuffling' && (
             <div className="shuffle-stage" aria-live="polite">
               <div className="eyebrow">{t.shufflingEyebrow(room.roundNumber)}</div>
-              <h2>{t.shufflingTitle(room.players.length * targetMatch)}</h2>
+              <h2>
+                {shufflerPlayer
+                  ? t.shufflingTitleFor(
+                      shufflerPlayer.name,
+                      isShuffler,
+                      room.players.length * targetMatch
+                    )
+                  : t.shufflingTitle(room.players.length * targetMatch)}
+              </h2>
 
               <div className="shuffle-bowl" aria-hidden="true">
                 <div className="chit-cloud">
@@ -1930,6 +1997,15 @@ export default function App() {
               )}
 
               <div className="winner-actions">
+                {nextShufflerPlayer && (
+                  <p className="next-shuffler-hint">
+                    {t.nextShufflerNote(
+                      room.roundNumber + 1,
+                      nextShufflerPlayer.name,
+                      nextShufflerPlayer.id === playerId
+                    )}
+                  </p>
+                )}
                 {isHost ? (
                   <div className="host-end-actions">
                     <button type="button" className="btn-with-icon" onClick={nextRound}>
@@ -2014,6 +2090,15 @@ export default function App() {
               </div>
 
               <div className="winner-actions">
+                {nextShufflerPlayer && (
+                  <p className="next-shuffler-hint">
+                    {t.nextShufflerNote(
+                      room.roundNumber + 1,
+                      nextShufflerPlayer.name,
+                      nextShufflerPlayer.id === playerId
+                    )}
+                  </p>
+                )}
                 {isHost ? (
                   <button type="button" onClick={startNewSession}>
                     {t.startBrandNewMatch}
