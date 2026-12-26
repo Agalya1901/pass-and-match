@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/icons.tsx","./src/main.tsx","./src/react-shim.d.ts","./src/sound.ts"],"version":"5.7.3"}
+{"root":["./src/app.tsx","./src/icons.tsx","./src/i18n.ts","./src/main.tsx","./src/react-shim.d.ts","./src/sound.ts","./src/vite-env.d.ts"],"version":"5.7.3"}
