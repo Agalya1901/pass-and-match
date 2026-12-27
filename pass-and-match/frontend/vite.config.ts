@@ -94,6 +94,9 @@ export default defineConfig({
             purpose: 'any'
           }
         ]
+      },
+      workbox: {
+        navigateFallbackDenylist: [/^\/\.well-known\//]
       }
     })
   ],

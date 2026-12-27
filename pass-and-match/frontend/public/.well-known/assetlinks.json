@@ -1,0 +1,14 @@
+[
+    {
+        "relation": [
+            "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "app.vercel.frontend_agalya_t.twa",
+            "sha256_cert_fingerprints": [
+                "8A:20:3B:CA:F9:02:5A:DB:D1:67:52:CF:DF:EA:DC:75:BA:9A:E2:9C:6A:58:52:ED:5B:94:F0:55:78:20:46:42"
+            ]
+        }
+    }
+]
